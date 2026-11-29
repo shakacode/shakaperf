@@ -17,7 +17,7 @@ export interface ImageSize {
   /** Pixels of the image file. */
   sourceWidth: number;
   sourceHeight: number;
-  /** CSS pixels the image covers on screen, after object-fit. */
+  /** CSS pixels the image is painted on, after object-fit and after its edges moved to whole pixels. */
   paintedWidth: number;
   paintedHeight: number;
   /** Device pixels per CSS pixel, with the page zoom. */
@@ -44,6 +44,11 @@ export async function collectImageSizes(page: Page): Promise<ImageSize[]> {
     return await page.evaluate(() => {
       performance.mark('shaka-perf-image-sizes-start');
       const sizes: ImageSize[] = [];
+      // Chrome paints each edge of an image on the nearest whole pixel. An edge sits on a layout
+      // step of 1/64 pixel, but the style only gives 6 digits of it: 31.328125px reads as 31.3281px.
+      const paintedEdge = (edge: number) => Math.round(Math.round(edge * 64) / 64);
+      // So a picture 31.25px wide covers 31 pixels when it starts at 20px, and 32 when it starts at 20.25px.
+      const pixelsCovered = (start: number, length: number) => paintedEdge(start + length) - paintedEdge(start);
       for (const img of Array.from(document.querySelectorAll('img'))) {
         const rect = img.getBoundingClientRect();
         if (!img.naturalWidth || !img.naturalHeight || rect.width <= 0 || rect.height <= 0
@@ -71,6 +76,20 @@ export async function collectImageSizes(page: Page): Promise<ImageSize[]> {
             : contain;
           paintedWidth = img.naturalWidth * scale;
           paintedHeight = img.naturalHeight * scale;
+        }
+        // object-position says where the picture starts in its box: at a share of the free space ("50%")
+        // or at a distance ("10px"). A calc() position is not read, and the size stays as it is.
+        const position = /^(-?[\d.]+)(%|px) (-?[\d.]+)(%|px)$/.exec(style.objectPosition);
+        if (position) {
+          const [, x, xUnit, y, yUnit] = position;
+          const boxLeft = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+          const boxTop = rect.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+          const freeWidth = boxWidth - paintedWidth;
+          const freeHeight = boxHeight - paintedHeight;
+          const pictureLeft = boxLeft + (xUnit === '%' ? freeWidth * Number(x) / 100 : Number(x));
+          const pictureTop = boxTop + (yUnit === '%' ? freeHeight * Number(y) / 100 : Number(y));
+          paintedWidth = pixelsCovered(pictureLeft, paintedWidth);
+          paintedHeight = pixelsCovered(pictureTop, paintedHeight);
         }
         // The rectangle includes CSS transforms, the computed size does not.
         paintedWidth *= rect.width / (boxWidth + insetX);

@@ -114,6 +114,25 @@ describe('collectImageSizes', () => {
     expect(marks).toEqual(['shaka-perf-image-sizes-start', 'shaka-perf-image-sizes-end']);
   });
 
+  it('counts the whole pixels Chrome paints, which depend on where the image starts', async () => {
+    const src = `data:image/png;base64,${png.toString('base64')}`;
+    const at = (left: number) => `<img src="${src}" style="position:absolute;left:${left}px;width:31.25px;height:31px">`;
+    const { sizes } = await sizesOf(at(20) + at(120.25) + at(220.5));
+    expect(sizes.map(({ paintedWidth }) => paintedWidth)).toEqual([31, 32, 31]);
+  });
+
+  it('starts the picture where object-position puts it, as a percent or as pixels', async () => {
+    const src = `data:image/png;base64,${png.toString('base64')}`;
+    // The 400x200 file is 15.625px high in this box, which leaves free space above and below it.
+    const withPosition = (left: number, position: string) => `<img src="${src}" style="position:absolute;left:${left}px;top:40px;
+      width:31.25px;height:40px;object-fit:contain;object-position:${position}">`;
+    const { sizes } = await sizesOf(
+      withPosition(20, '0% 0%') + withPosition(120, '0px 0.5px') + withPosition(220, 'calc(0% + 0.5px) calc(0% + 0.5px)'),
+    );
+    // From 40 to 55.625 is 16 pixels, from 40.5 to 56.125 is 15, and a calc() position is not read.
+    expect(sizes.map(({ paintedHeight }) => paintedHeight)).toEqual([16, 15, 15.625]);
+  });
+
   it('reads the file size of the srcset candidate the browser chose', async () => {
     const { sizes } = await sizesOf(`
       <img src="https://example.test/one.png" style="width:200px;height:100px"
