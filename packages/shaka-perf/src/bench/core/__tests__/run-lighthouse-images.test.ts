@@ -10,7 +10,6 @@ import os from 'node:os';
 import path from 'node:path';
 import type { RunnerResult } from 'lighthouse';
 import { runLighthouse } from '../run-lighthouse';
-import { generateHtmlDiffs } from '../html-diff';
 import { runPatchedLighthouse } from '../patched-lighthouse';
 
 jest.mock('../patched-lighthouse', () => ({ runPatchedLighthouse: jest.fn() }));
@@ -26,12 +25,7 @@ jest.mock('../main-thread-tasks', () => ({ countMainThreadTasks: () => 3 }));
 jest.mock('../summarize-performance-profile', () => ({ summarizePerformanceProfile() {} }));
 
 const runnerResult = {
-  artifacts: { Trace: { traceEvents: [] }, DevtoolsLog: [
-    { method: 'Network.requestWillBeSent', params: { requestId: '1', request: { url: 'https://example.test/photo.png' } } },
-    { method: 'Network.responseReceived', params: { requestId: '1', response: { mimeType: 'image/png', status: 200, headers: {} } } },
-    { method: 'Network.dataReceived', params: { requestId: '1', dataLength: 42317 } },
-    { method: 'Network.loadingFinished', params: { requestId: '1', encodedDataLength: 42615 } },
-  ] },
+  artifacts: { Trace: { traceEvents: [] }, DevtoolsLog: [] },
   report: '',
   lhr: {
     categories: { performance: { score: 0.9 } },
@@ -55,8 +49,8 @@ describe('runLighthouse image resolution', () => {
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  it.each(['control', 'experiment'] as const)('saves the image bytes in the %s text and visual artifacts', async (group) => {
-    const { phases } = await runLighthouse(group, 'https://example.test', {}, dir, true, Promise.resolve(), {
+  it('passes the image counts with the other metrics and saves one line per image', async () => {
+    const { phases } = await runLighthouse('experiment', 'https://example.test', {}, dir, true, Promise.resolve(), {
       minRatio: 0.9, maxRatio: 2, sizes: Promise.resolve([undersized]),
     });
     expect(phases).toEqual(expect.arrayContaining([
@@ -65,25 +59,9 @@ describe('runLighthouse image resolution', () => {
       { phase: 'oversized-images', duration: 0, start: 0, sign: 1, unit: '' },
       { phase: 'scaled-small-images', duration: 0, start: 0, sign: 1, unit: '' },
     ]));
-    expect(fs.readFileSync(path.join(dir, `${group}_image_resolution.txt`), 'utf8'))
-      .toBe('undersized   400x400 file, 600x600 needed, 42317 B  /photo.png\n');
-    expect(fs.readFileSync(path.join(dir, `${group}_image_resolution.html`), 'utf8')).toContain('42317 B  /photo.png</li>');
-  });
-
-  it('includes both byte counts in the comparison dialog when only the file size changes', async () => {
-    const sizes = Promise.resolve([{ ...undersized, sourceWidth: 600, sourceHeight: 600 }]);
-    const options = { minRatio: 0.9, maxRatio: 2, sizes };
-    await runLighthouse('control', 'https://example.test', {}, dir, true, Promise.resolve(), options);
-    const experiment = structuredClone(runnerResult);
-    for (const event of experiment.artifacts.DevtoolsLog) {
-      if (event.method === 'Network.dataReceived') event.params.dataLength = 21437;
-    }
-    jest.mocked(runPatchedLighthouse).mockResolvedValue(experiment);
-    await runLighthouse('experiment', 'https://example.test', {}, dir, true, Promise.resolve(), options);
-    generateHtmlDiffs({ testResultsFolder: dir });
-    const diff = fs.readFileSync(path.join(dir, 'image_resolution.diff.html'), 'utf8');
-    expect(diff).toContain('-ok           600x600 file, 600x600 needed, 42317 B');
-    expect(diff).toContain('+ok           600x600 file, 600x600 needed, 21437 B');
+    expect(fs.readFileSync(path.join(dir, 'experiment_image_resolution.txt'), 'utf8'))
+      .toBe('undersized   400x400 file, 600x600 needed  /photo.png\n');
+    expect(fs.readFileSync(path.join(dir, 'experiment_image_resolution.html'), 'utf8')).toContain('<li class="undersized">');
   });
 
   it('adds nothing when no image sizes were collected', async () => {

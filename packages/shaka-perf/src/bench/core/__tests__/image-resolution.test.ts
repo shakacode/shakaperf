@@ -60,49 +60,9 @@ describe('checkImageResolution', () => {
 
   it('reports one line per image, without the page origin', () => {
     expect(check([image({ sourceWidth: 400, sourceHeight: 400 }), image()]).report).toBe(
-      'undersized   400x400 file, 600x600 needed, bytes unavailable  /photo.png\n' +
-      'ok           600x600 file, 600x600 needed, bytes unavailable  /photo.png\n',
+      'undersized   400x400 file, 600x600 needed  /photo.png\n' +
+      'ok           600x600 file, 600x600 needed  /photo.png\n',
     );
-  });
-
-  it('reports completed image body bytes through redirects and excludes HTTP headers', () => {
-    const url = 'https://cdn.test/photo';
-    const log = [
-      { method: 'Network.requestWillBeSent', params: { requestId: '1', request: { url } } },
-      { method: 'Network.requestWillBeSent', params: { requestId: '1', request: { url: url + '.webp' } } },
-      { method: 'Network.responseReceived', params: { requestId: '1', response: {
-        mimeType: 'image/webp', status: 200, headers: { 'Content-Encoding': 'gzip', 'Content-Length': '120' },
-      } } },
-      { method: 'Network.dataReceived', params: { requestId: '1', dataLength: 1024 } },
-      { method: 'Network.dataReceived', params: { requestId: '1', dataLength: 256 } },
-      { method: 'Network.loadingFinished', params: { requestId: '1', encodedDataLength: 345 } },
-    ];
-    const { report, html } = check([image({ url: url + '#dish' }), image({ url: url + '.webp' })], log);
-    expect(report.trim().split('\n')).toEqual([
-      'ok           600x600 file, 600x600 needed, 1280 B  https://cdn.test/photo#dish',
-      'ok           600x600 file, 600x600 needed, 1280 B  https://cdn.test/photo.webp',
-    ]);
-    expect(html).toContain('1280 B  https://cdn.test/photo#dish</li>');
-    expect(check([image({ url })], log.slice(0, -1)).report).toContain('bytes unavailable');
-  });
-
-  it('uses the image Content-Length on cache hits and leaves missing or ambiguous sizes explicit', () => {
-    const url = 'https://cdn.test/photo';
-    const response = (requestId: string, headers: Record<string, string>, status = 200) => [
-      { method: 'Network.requestWillBeSent', params: { requestId, request: { url } } },
-      { method: 'Network.responseReceived', params: { requestId, response: { mimeType: 'image/avif', status, headers } } },
-      { method: 'Network.loadingFinished', params: { requestId, encodedDataLength: 0 } },
-    ];
-    const cached = response('1', { 'Content-Length': '1280' });
-    expect(check([image({ url })], cached).report).toContain('1280 B');
-    const unavailable = [
-      response('2', {}),
-      response('3', { 'Content-Encoding': 'gzip', 'content-length': '42' }),
-      response('4', { 'content-length': '100' }, 206),
-      [...cached, ...response('5', { 'content-length': '1281' })],
-    ];
-    for (const log of unavailable) expect(check([image({ url })], log).report).toContain('bytes unavailable');
-    expect(check([image({ url: 'data:image/png' })]).report).toContain('needed, inline  data:image/png');
   });
 
   it('boxes each image that is not ok on the last frame, numbered like the list', () => {
@@ -112,7 +72,7 @@ describe('checkImageResolution', () => {
       '<img src="data:image/jpeg;base64,AA" alt="">' +
       '<div class="undersized" style="left:10.00%;top:20.00%;width:30.00%;height:40.00%"><b>2</b></div></div>',
     );
-    expect(html).toContain('<li class="undersized">undersized   400x400 file, 600x600 needed, bytes unavailable  /&lt;b&gt;.png</li>');
+    expect(html).toContain('<li class="undersized">undersized   400x400 file, 600x600 needed  /&lt;b&gt;.png</li>');
     // Without a frame the page is the list alone.
     expect(check(sizes).html).not.toContain('class="screen"');
   });

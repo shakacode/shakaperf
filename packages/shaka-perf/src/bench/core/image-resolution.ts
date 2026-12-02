@@ -129,48 +129,19 @@ export async function collectImageSizes(page: Page): Promise<ImageSize[]> {
   }
 }
 
-/** Match the DOM's selected URL, including redirect aliases, to the image response in this sample. */
-function imageResponses(lighthouseResult: RunnerResult) {
-  const svg = new Set<string>();
-  const bytes = new Map<string, number | null>();
-  const requests = new Map<string, { urls: string[]; dataLength: number; contentLength?: number; image?: boolean }>();
+/** URLs answered with an SVG: a vector image has no pixel size to check. */
+function svgUrls(lighthouseResult: RunnerResult): Set<string> {
+  const urls = new Set<string>();
+  // A redirect keeps the request id, and `<img>` keeps the URL it asked for.
+  const requested = new Map<string, string[]>();
   for (const entry of lighthouseResult.artifacts.DevtoolsLog) {
     if (entry.method === 'Network.requestWillBeSent') {
-      // Chrome keeps the request id through redirects, while currentSrc keeps the original URL.
-      const { requestId, request } = entry.params;
-      const urls = requests.get(requestId)?.urls ?? [];
-      urls.push(request.url);
-      requests.set(requestId, { urls, dataLength: 0 });
-    } else if (entry.method === 'Network.responseReceived') {
-      const { requestId, response, type } = entry.params;
-      const request = requests.get(requestId);
-      if (!request) continue;
-      if (response.mimeType === 'image/svg+xml') {
-        for (const url of request.urls) svg.add(url);
-      }
-      request.image = response.status === 200 && (type === 'Image' || response.mimeType.startsWith('image/'));
-      if (!request.image) continue;
-      // A cache hit can omit dataReceived. Content-Length gives file bytes when HTTP
-      // content coding is absent (image codecs such as AVIF are part of the file).
-      const headers = Object.fromEntries(Object.entries(response.headers).map(([name, value]) => [name.toLowerCase(), value]));
-      const length = Number(headers['content-length']);
-      if ((!headers['content-encoding'] || headers['content-encoding'].toLowerCase() === 'identity')
-        && Number.isSafeInteger(length) && length > 0) request.contentLength = length;
-    } else if (entry.method === 'Network.dataReceived') {
-      const request = requests.get(entry.params.requestId);
-      if (request?.image) request.dataLength += entry.params.dataLength;
-    } else if (entry.method === 'Network.loadingFinished') {
-      const request = requests.get(entry.params.requestId);
-      if (!request?.image) continue;
-      // dataLength counts the image file bytes, excluding HTTP headers and transfer framing.
-      const size = request.dataLength || request.contentLength || null;
-      for (const url of request.urls) {
-        // The DOM only identifies the URL. If it served different files we cannot tell which was painted.
-        bytes.set(url, bytes.has(url) && bytes.get(url) !== size ? null : size);
-      }
+      requested.set(entry.params.requestId, [...(requested.get(entry.params.requestId) ?? []), entry.params.request.url]);
+    } else if (entry.method === 'Network.responseReceived' && entry.params.response.mimeType === 'image/svg+xml') {
+      for (const url of requested.get(entry.params.requestId) ?? []) urls.add(url);
     }
   }
-  return { svg, bytes };
+  return urls;
 }
 
 // A small image is only sharp when the file is a whole multiple of its
@@ -220,17 +191,14 @@ export function checkImageResolution(
   url: string,
   limits: ImageResolutionLimits,
 ): { phases: PhaseSample[]; report: string; html: string } {
-  const { svg, bytes } = imageResponses(lighthouseResult);
+  const svg = svgUrls(lighthouseResult);
   // Origin-relative, so the control/experiment diff only shows images that changed.
   const pageOrigin = new URL(url).origin;
   const counts = { undersized: 0, oversized: 0, 'scaled-small': 0, ok: 0 };
   const lines: string[] = [];
   const boxes: string[] = [];
   for (const image of sizes) {
-    const requestUrl = image.url.split('#', 1)[0];
-    if (image.url.startsWith('data:image/svg') || svg.has(requestUrl)) continue;
-    const fileBytes = bytes.get(requestUrl);
-    const fileSize = image.url.startsWith('data:') ? 'inline' : fileBytes == null ? 'bytes unavailable' : `${fileBytes} B`;
+    if (image.url.startsWith('data:image/svg') || svg.has(image.url.split('#', 1)[0])) continue;
     const requiredWidth = image.paintedWidth * image.devicePixelRatio;
     const requiredHeight = image.paintedHeight * image.devicePixelRatio;
     const ratio = Math.min(image.sourceWidth / requiredWidth, image.sourceHeight / requiredHeight);
@@ -242,7 +210,7 @@ export function checkImageResolution(
     counts[status]++;
     lines.push(
       `${status.padEnd(12)} ${Math.round(image.sourceWidth)}x${Math.round(image.sourceHeight)} file, ` +
-      `${Math.round(requiredWidth)}x${Math.round(requiredHeight)} needed, ${fileSize}  ${image.url.replace(pageOrigin, '')}`,
+      `${Math.round(requiredWidth)}x${Math.round(requiredHeight)} needed  ${image.url.replace(pageOrigin, '')}`,
     );
     if (status === 'ok') continue;
     // The number on a box is the line number of its image.

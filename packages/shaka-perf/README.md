@@ -83,11 +83,7 @@ viewport, and images inside shadow DOM or iframes are not checked.
 
 The list opens under a picture of the screen, with a numbered box on each image
 that is not ok. `compare` links one per side, as "control images" and
-"experiment images". Each row in the image list, the text artifact, and the
-comparison diff includes the chosen image file's size in bytes, even when
-its resolution is OK. This is the size of the image body after HTTP content
-decoding. Embedded images are marked `inline`. A row shows `bytes unavailable`
-when the network trace cannot establish the size of that file.
+"experiment images".
 
 Change the limits in `abtests.config.ts`, or for one test through its `config`:
 
