@@ -253,21 +253,28 @@ export function abTest(
           `belong in the test body. See BREAKING_CHANGES.md.`,
       );
     }
-    // Capture call-site file and line number from the stack trace
+    // Capture call-site file and line number from the stack trace. Workers
+    // reload tests by this file, so a helper that wraps abTest() must not be
+    // recorded: prefer the nearest .abtest file, else the direct caller.
     let file: string | null = null;
     let line: number | null = null;
     const stack = new Error().stack;
     if (stack) {
       // Stack frame format: "at abTest (...)" then "at <call-site> (file:line:col)"
-      const frames = stack.split('\n');
-      // The caller is typically the 3rd frame (0=Error, 1=abTest, 2=caller)
-      for (let i = 2; i < frames.length; i++) {
-        const match = frames[i].match(/\(?([^()]+):(\d+):\d+\)?$/);
-        if (match) {
-          file = match[1].replace(/^\s*at\s+/, '');
-          line = parseInt(match[2], 10);
-          break;
-        }
+      const callSites = stack
+        .split('\n')
+        .slice(2) // 0=Error, 1=abTest
+        .map((frame) => frame.match(/\(?([^()]+):(\d+):\d+\)?$/))
+        .filter((match): match is RegExpMatchArray => match !== null)
+        .map((match) => ({
+          file: match[1].replace(/^\s*at\s+/, ''),
+          line: parseInt(match[2], 10),
+        }));
+      const callSite =
+        callSites.find((site) => /\.abtest\.[cm]?[jt]s$/.test(site.file)) ??
+        callSites[0];
+      if (callSite) {
+        ({ file, line } = callSite);
       }
     }
 

@@ -42,6 +42,22 @@ describe('ab-test-registry', () => {
       expect(tests[0].config?.shared?.beforeNavigate).toBe(beforeNavigate);
     });
 
+    it('records the direct caller as the file when no .abtest file calls it', () => {
+      abTest('Direct', { startingPath: '/page' }, async () => {});
+
+      expect(getRegisteredTests()[0].file).toBe(__filename);
+    });
+
+    it('records the .abtest file, not a helper that wraps abTest', () => {
+      jest.isolateModules(() => {
+        require('./fixtures/wrapped.abtest');
+      });
+
+      const [test] = getRegisteredTests();
+      expect(test.file).toMatch(/fixtures\/wrapped\.abtest\.ts$/);
+      expect(test.line).toBe(3);
+    });
+
     it('throws when name contains a comma', () => {
       expect(() =>
         abTest('Has, a comma', { startingPath: '/' }, async () => {}),
