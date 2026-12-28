@@ -12,7 +12,7 @@ import { Command } from 'commander';
 import { withAbTestsConfigPath } from '../effective-config';
 import { findAbTestsConfig, loadAbTestsConfig } from '../config-loader';
 import { buildAbTestsConfig, resolvePlaywrightOptions } from '../config';
-import { resultsRootFor, runPipeline } from '../pipeline/runner';
+import { RESULTS_DIR_OPTION_DESCRIPTION, resultsRootFor, runPipeline } from '../pipeline/runner';
 import { RETRY_FAILED_OPTION_DESCRIPTION, resolveRunFilter } from '../pipeline/retry-failed';
 import { selectedViewportFilter, VIEWPORT_OPTION_DESCRIPTION } from '../pipeline/viewport-selection';
 import { BURN_OPTION_DESCRIPTION, parseBurnOption } from '../pipeline/burn';
@@ -62,6 +62,7 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
       'Regex/substring to filter tests by name (comma-separated for multiple), OR a path to a single .abtest.ts/.abtest.js file',
     )
     .option('--viewport <label>', VIEWPORT_OPTION_DESCRIPTION)
+    .option('--results-dir <path>', RESULTS_DIR_OPTION_DESCRIPTION)
     .option('--report-only', 'Re-render the HTML report from existing audit-results/ stage outcomes without re-running engines. Complements --skip-report for sharded CI assembly.', false)
     .option('--skip-report', 'Run the audit engine but do not produce the top-level report.html / report.json. Intended for CI shards; engine errors are persisted so a later --report-only run can include them.', false)
     .option('--debug-show-all-frames', 'Diagnostics: also render the FULL, non-deduped screencast timeline alongside the normal (deduped) one. Every synced frame is shown, each annotated with the pixel diff vs the previous frame (the signal the dedupe uses to decide what to drop). Off by default — produces a much heavier report.', false)
@@ -106,12 +107,13 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
           retryFailed: opts.retryFailed === true,
           reportOnly: opts.reportOnly === true,
           filter: opts.filter ?? config.shared.filter,
-          resultsRoot: resultsRootFor(process.cwd(), pipeline),
+          resultsRoot: resultsRootFor(process.cwd(), pipeline, opts.resultsDir),
         });
         if ('nothingToRetry' in runFilter) return;
         const restartFromStage = opts.restartFromStage;
         const result = await runPipeline(pipeline, {
           config,
+          resultsDir: opts.resultsDir,
           viewportsFilter: opts.reportOnly ? undefined : viewportsFilter,
           preserveOtherViewports: viewportsFilter !== undefined,
           controlURL: url,

@@ -118,8 +118,12 @@ function shardKey(
   return crypto.createHash('sha256').update(input).digest('hex').slice(0, 12);
 }
 
-export function resultsRootFor(cwd: string, pipeline: Pipeline): string {
-  return path.resolve(cwd, pipeline.artifactRoot ?? '.', `${pipeline.name}-results`);
+export const RESULTS_DIR_OPTION_DESCRIPTION =
+  'Folder to save this run\'s results in, instead of the default one in the current folder. ' +
+  'Runs with different folders can run at the same time.';
+
+export function resultsRootFor(cwd: string, pipeline: Pipeline, resultsDir?: string): string {
+  return path.resolve(cwd, resultsDir ?? path.join(pipeline.artifactRoot ?? '.', `${pipeline.name}-results`));
 }
 
 type RunInvocation = Pick<ExecutionDetails, 'runId' | 'command'>;
@@ -325,6 +329,8 @@ export interface PipelineRunResult {
 
 export interface RuntimeOptions {
   readonly cwd?: string | undefined;
+  /** Where to save the results, relative to `cwd`. Defaults to `<pipeline name>-results`. */
+  readonly resultsDir?: string | undefined;
   readonly tests?: readonly AbTestDefinition[] | undefined;
   /** The parsed project config. The runner merges each test's `config`
    *  override over it and hands the result to stages on `TestContext.config`. */
@@ -513,7 +519,7 @@ async function runConfiguredPipelineWithSelection(
 
   const controlURL = runtime.controlURL;
   const experimentURL = runtime.experimentURL;
-  const resultsRoot = resultsRootFor(cwd, pipeline);
+  const resultsRoot = resultsRootFor(cwd, pipeline, runtime.resultsDir);
   const startedAt = Date.now();
   const store = new ArtifactStore(resultsRoot);
   const categories = categoriesForStages(executableStages);
