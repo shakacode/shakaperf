@@ -33,8 +33,8 @@ const nodeArgs = ['--enable-source-maps'];
 // `shaka-perf troubleshoot` subcommands, whose whole contract is printing a
 // value and nothing else. It is raised on Node's loader thread, so no
 // in-process filter can intercept it; this flag is the only lever. Probed
-// rather than assumed because `engines` still allows Node 20.6, and
-// `--disable-warning` landed in 20.11 — an unknown flag would abort the spawn.
+// rather than assumed because npm only warns about an unsupported `engines`
+// range, and an unknown flag would abort the spawn.
 if (process.allowedNodeEnvironmentFlags.has('--disable-warning')) {
   nodeArgs.push('--disable-warning=MODULE_TYPELESS_PACKAGE_JSON');
 }

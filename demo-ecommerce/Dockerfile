@@ -1,7 +1,7 @@
 # Build from monorepo root: docker build -f demo-ecommerce/Dockerfile -t demo-ecommerce .
 
 ARG RUBY_VERSION=3.3.7
-ARG NODE_VERSION=24.13.0
+ARG NODE_VERSION=24.22.3
 
 FROM ruby:${RUBY_VERSION}-bullseye AS base
 

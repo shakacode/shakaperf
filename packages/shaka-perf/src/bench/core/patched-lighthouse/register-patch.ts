@@ -13,8 +13,6 @@ import { pathToFileURL } from 'node:url';
  * Register — once per process — an ESM loader hook that rewrites selected
  * Lighthouse modules in memory when Node first resolves them. The consumer's
  * `node_modules/lighthouse` stays untouched on disk.
- *
- * Requires Node >= 20.6 (see shaka-perf package.json `engines`).
  */
 const FLAG = '__shakaperfPatchRegistered';
 // Inherited by forked workers so they skip the announcement — one line per
