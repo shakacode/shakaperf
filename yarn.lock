@@ -11031,7 +11031,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"shaka-shared@npm:0.7.0, shaka-shared@workspace:^, shaka-shared@workspace:packages/shaka-shared":
+"shaka-shared@npm:0.7.0":
+  version: 0.7.0
+  resolution: "shaka-shared@npm:0.7.0"
+  dependencies:
+    chalk: "npm:^4.1.2"
+  peerDependencies:
+    playwright-core: ^1.50.0
+  checksum: 10c0/f9a971ee25417705210854e27e4a2976013b37390d71819bc93b8e699ff41bbb99a9407122d222bf82b6ad605dcb07a0ba50632e6704c27a1e3f9e2bd4ff79da
+  languageName: node
+  linkType: hard
+
+"shaka-shared@workspace:^, shaka-shared@workspace:packages/shaka-shared":
   version: 0.0.0-use.local
   resolution: "shaka-shared@workspace:packages/shaka-shared"
   dependencies:
