@@ -9,7 +9,7 @@ import { Command } from 'commander';
 import { withAbTestsConfigPath } from '../../effective-config';
 import { findAbTestsConfig, loadAbTestsConfig } from '../../config-loader';
 import { buildAbTestsConfig } from '../../config';
-import { resultsRootFor, runPipeline } from '../../pipeline/runner';
+import { RESULTS_DIR_OPTION_DESCRIPTION, resultsRootFor, runPipeline } from '../../pipeline/runner';
 import { RETRY_FAILED_OPTION_DESCRIPTION, resolveRunFilter } from '../../pipeline/retry-failed';
 import { selectedViewportFilter, VIEWPORT_OPTION_DESCRIPTION } from '../../pipeline/viewport-selection';
 import { BURN_OPTION_DESCRIPTION, parseBurnOption } from '../../pipeline/burn';
@@ -49,6 +49,7 @@ export function createCompareCommand(
       `Restart from this stage: discard its results and all later stages' results, then re-run them; earlier stages' results are preserved (${validStages.join(', ')})`,
     )
     .option('--viewport <label>', VIEWPORT_OPTION_DESCRIPTION)
+    .option('--results-dir <path>', RESULTS_DIR_OPTION_DESCRIPTION)
     .option('--report-only', 'Re-render the HTML report from existing compare-results/ stage outcomes without re-running engines. Complements --skip-report for sharded CI assembly.', false)
     .option('--skip-report', 'Run the engines but do not produce the top-level report.html / report.json. Intended for CI shards; engine errors are persisted so a later --report-only run can include them.', false)
     .option('--retry-failed', RETRY_FAILED_OPTION_DESCRIPTION, false)
@@ -82,12 +83,13 @@ export function createCompareCommand(
           retryFailed: opts.retryFailed === true,
           reportOnly: opts.reportOnly === true,
           filter: opts.filter ?? config.shared.filter,
-          resultsRoot: resultsRootFor(process.cwd(), pipeline),
+          resultsRoot: resultsRootFor(process.cwd(), pipeline, opts.resultsDir),
         });
         if ('nothingToRetry' in runFilter) return;
         const restartFromStage = opts.restartFromStage;
         const result = await runPipeline(pipeline, {
           config,
+          resultsDir: opts.resultsDir,
           viewportsFilter: opts.reportOnly ? undefined : viewportsFilter,
           preserveOtherViewports: viewportsFilter !== undefined,
           controlURL: opts.controlURL ?? config.shared.controlURL,

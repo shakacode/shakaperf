@@ -136,6 +136,12 @@ describe.each(['compare', 'audit'] as const)('%s --viewport', (command) => {
     expect(measured.some((entry) => entry.startsWith('Desktop only:phone:'))).toBe(false);
   });
 
+  it('saves results in --results-dir and leaves the default folder alone', async () => {
+    await run('--results-dir', 'runs/first');
+    expect(fs.existsSync(path.join(cwd, 'runs/first/report.json'))).toBe(true);
+    expect(fs.existsSync(path.join(cwd, `${command}-results`))).toBe(false);
+  });
+
   it('assembles a mixed results directory using only outcomes from the current minor release', async () => {
     await run('--skip-report');
     const dir = store().unitDirForViewport(tests[0]!, 'desktop');
