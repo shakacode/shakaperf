@@ -21,6 +21,21 @@ the flag from scripts and rerun commands copied from older reports. Reruns
 now replace only the selected stages’ results and artifacts for each measured
 test and viewport. Other stages and viewports retain their saved results.
 
+### Node 20 is no longer supported
+
+`shaka-perf` now requires Node 22.22.2 or newer on the 22 line, 24.15 or newer
+on the 24 line, or 26 and up. It used to accept 20.6 and up. The security fixes
+for its `tar` dependency exist only in a version that needs Node 22.
+
+```bash
+# BEFORE
+nvm use 20 && shaka-perf compare
+```
+```bash
+# AFTER
+nvm install 24 && shaka-perf compare
+```
+
 ## 0.7.0 — 2026-11-04
 
 ### `init` creates config only; install agent skills separately

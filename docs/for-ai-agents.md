@@ -8,7 +8,7 @@ What ShakaPerf gives an agent that a raw Lighthouse run or DevTools trace cannot
 
 ## Prerequisites
 
-- Node >= 20.6, plus a C++ toolchain at install time (a native addon builds via node-gyp; macOS/Linux).
+- Node 22.22.2+, 24.15+ or 26+, plus a C++ toolchain at install time (a native addon builds via node-gyp; macOS/Linux).
 - For twin-server A/B runs: Docker, `dockerize`, [Overmind](https://github.com/DarthSim/overmind), and GNU parallel (`brew install overmind parallel` / `apt install parallel`).
 - Optional: `ffmpeg` (load videos in client reports). When `claude` is on `PATH`, the default audit pipeline invokes it to write a best-effort AI summary from metric labels, values, and accessibility counts; this does not affect audit success.
 
