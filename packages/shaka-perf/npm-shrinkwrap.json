@@ -46,7 +46,7 @@
         "race-cancellation": "^0.4.1",
         "react": "^19.0.0",
         "semver": "^7.8.5",
-        "shaka-shared": "0.7.0",
+        "shaka-shared": "0.7.1",
         "sharp": "^0.35.5",
         "tesseract.js": "^7.0.0",
         "tslib": "^2.2.0",
@@ -4175,9 +4175,9 @@
       "license": "ISC"
     },
     "node_modules/shaka-shared": {
-      "version": "0.7.0",
-      "resolved": "https://registry.npmjs.org/shaka-shared/-/shaka-shared-0.7.0.tgz",
-      "integrity": "sha512-wunt9hK8iZjV8RZ9HWUUtfy4Qb0NccHfelP85SuwUFOEQqGTusCb+pgg2ufQQ14Tjlvax3lJpID9xqw1OFCyWQ==",
+      "version": "0.7.1",
+      "resolved": "https://registry.npmjs.org/shaka-shared/-/shaka-shared-0.7.1.tgz",
+      "integrity": "sha512-c5QiklgzaZbPicF4ReqNUt64TGu6rzC1P+NeKhoE78oScUA70K8q4s0Lp94UM7f78FFLD1bX5a3xcYCKsGQSWg==",
       "license": "SEE LICENSE IN LICENSE.md",
       "dependencies": {
         "chalk": "^4.1.2"
