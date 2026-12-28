@@ -24,7 +24,7 @@ ARG APP_PATH
 ENV RUBY_VERSION=3.3.7
 # Keep in step with the repo's .nvmrc: the root `yarn install` below runs the
 # sync-npm-shrinkwrap Yarn plugin, which refuses npm older than 11.6.3.
-ENV NODE_VERSION=24.13.1
+ENV NODE_VERSION=24.22.3
 
 # Install base packages
 RUN apt-get update -qq && \
