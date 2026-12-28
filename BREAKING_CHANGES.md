@@ -33,7 +33,7 @@ nvm use 20 && shaka-perf compare
 ```
 ```bash
 # AFTER
-nvm install 24 && shaka-perf compare
+nvm install 22 && shaka-perf compare
 ```
 
 ## 0.7.0 — 2026-11-04
