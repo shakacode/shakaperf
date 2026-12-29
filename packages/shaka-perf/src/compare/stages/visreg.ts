@@ -14,6 +14,11 @@ import {
 } from '../../stage/stage';
 import { VisregArtifactView } from './visreg/report';
 
+export interface ImageSize {
+  w: number;
+  h: number;
+}
+
 export interface VisregArtifact {
   selector: string;
   controlImage: string;
@@ -42,6 +47,10 @@ export interface VisregArtifact {
     experimentImgH: number;
     diffImgH: number;
   } | null;
+  /** Captured sizes in pixels; the saved WebP files can be smaller. */
+  controlSize?: ImageSize;
+  experimentSize?: ImageSize;
+  diffSize?: ImageSize;
   /**
    * True when this comparison initially mismatched but a retry matched — the
    * test was visually flaky yet recovered. Drives the "Flaky (saved by
@@ -55,7 +64,8 @@ export interface VisregArtifact {
 
 export type VisregResult = VisregArtifact[];
 
-export interface VisregStageConfig extends Omit<VisregConfig, 'viewports'> {
+export interface VisregStageConfig
+  extends Omit<VisregConfig, 'viewports' | 'screenshotQuality' | 'screenshotDownScale'> {
   readonly testPathPattern?: string | undefined;
 }
 

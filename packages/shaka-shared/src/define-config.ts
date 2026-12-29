@@ -109,6 +109,10 @@ export interface VisregConfigInput {
   /** Category override of `shared.playwrightOptions` (partial, per-key). */
   playwrightOptions?: Partial<PlaywrightOptionsInput>;
   resembleOutputOptions?: ResembleOutputOptionsInput;
+  /** WebP quality of the saved screenshots, 1 to 100. Defaults to 80. */
+  screenshotQuality?: number;
+  /** Divides the width and height of the saved screenshots. Defaults to 1, full size; 2 is half. */
+  screenshotDownScale?: number;
 }
 
 export interface PerfConfigInput {
