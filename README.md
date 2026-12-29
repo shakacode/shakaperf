@@ -108,7 +108,7 @@ use skill `/deploy shaka-perf shaka-shared`
 ## License
 [![License: ShakaPerf License](https://img.shields.io/badge/license-ShakaPerf%20License-blue.svg)](./LICENSE.md) 
 
-TL;DR: free for orgs under 10 people, $1M revenue, and $1M raised, and for charities, schools, and hospitals at any size. Otherwise a [subscription](https://shakaperf.com/pricing).
+TL;DR: free for orgs under 10 people, $1M revenue, and $1M raised, and for charities, schools, and hospitals at any size. Otherwise a [subscription](https://shakaperf.com/pricing). Evaluation is free for up to 45 days per organization.
 
 Registration is free, optional, and encouraged for every organization:
 [shakaperf.com/license](https://shakaperf.com/license). Questions:

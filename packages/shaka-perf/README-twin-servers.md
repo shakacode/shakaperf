@@ -14,7 +14,7 @@ time), rebuilds if needed, starts containers, then starts servers.
 cd your-app
 
 # Detect changes → rebuild if needed → start containers → start servers
-yarn shaka-perf servers
+shaka-perf servers
 
 # Visit:
 #   Control:    http://localhost:3020
@@ -24,25 +24,18 @@ yarn shaka-perf servers
 Need finer-grained control? Each step is a subcommand:
 
 ```bash
-yarn shaka-perf servers build              # Build both Docker images
-yarn shaka-perf servers start-containers   # Start containers
-yarn shaka-perf servers start-servers      # Start servers via Overmind
+shaka-perf servers build              # Build both Docker images
+shaka-perf servers start-containers   # Start containers
+shaka-perf servers start-servers      # Start servers via Overmind
 ```
 
 ### Iterating on Changes
 
-Docker volumes are bind-mounted to host directories, so you can sync changes without rebuilding images:
-
-* Stop servers (Ctrl+C on Overmind)
-* `yarn shaka-perf servers sync-changes experiment`
-* `yarn shaka-perf servers run-cmd experiment "bundle exec rake assets:precompile"`
-* `yarn shaka-perf servers start-servers`
-
-### Stop Everything (shut down docker containers)
-
-```bash
-yarn shaka-perf servers stop-containers
-```
+Docker volumes are bind-mounted to host directories, so you can sync changes
+without rebuilding images: stop servers (Ctrl+C on Overmind), run
+`sync-changes experiment`, any app build step through `run-cmd`, then
+`start-servers` again. See [Syncing Changes](#syncing-changes) for what sync
+does and does not do.
 
 ## Architecture
 
@@ -51,7 +44,10 @@ yarn shaka-perf servers stop-containers
 - **Control:** Built from the baseline branch (typically `main`). This is your reference point.
 - **Experiment:** Built from your current branch. This is what you're measuring.
 
-Both run in **production mode**. The only difference is the `PERF_EXPERIMENT` environment variable (`"false"` for control, `"true"` for experiment).
+Both run in **production mode** from the same Dockerfile; the only difference
+is the `PERF_EXPERIMENT` environment variable. How to write that Dockerfile,
+the Procfile, and the compose file is in
+[SETUP-twin-servers.md](./SETUP-twin-servers.md).
 
 ### Ports
 
@@ -77,22 +73,7 @@ The host ports above are the defaults assigned in the generated
    is found, then remember it per project in `~/.shaka-perf/ports.json` so it
    stays stable across runs.
 
-### Docker Volumes
-
-Volumes are bind-mounted to host directories (not Docker-managed volumes):
-
-- Files are directly accessible on the host without `sudo`
-- Sync changes with `sync-changes` instead of rebuilding images
-- Changes persist across container restarts
-
-### Procfile
-
-The Procfile is resolved from the local project directory where you run twin-servers. It uses `run-overmind-command` to run server processes inside Docker containers with proper PID tracking:
-
-```
-control-rails: yarn shaka-perf servers run-overmind-command control "bundle exec puma -C config/puma.rb -b tcp://0.0.0.0:3000"
-experiment-rails: yarn shaka-perf servers run-overmind-command experiment "bundle exec puma -C config/puma.rb -b tcp://0.0.0.0:3000"
-```
+### Side checkouts
 
 `experimentDir` and `controlDir` are side checkouts. If `experimentDir` points to another checkout, Docker images build from that checkout and the matching control checkout, while the Procfile, optional `composeFile`, compose project name, image names, and host volume namespace stay tied to the local project directory running the command.
 
@@ -101,7 +82,7 @@ experiment-rails: yarn shaka-perf servers run-overmind-command experiment "bundl
 ### Default (`servers` with no subcommand)
 
 ```bash
-yarn shaka-perf servers
+shaka-perf servers
 ```
 
 Orchestrates a full session:
@@ -124,11 +105,11 @@ when it runs.
 ### Build
 
 ```bash
-yarn shaka-perf servers build                          # Build both images in parallel
-yarn shaka-perf servers build --target experiment      # Build only one
-yarn shaka-perf servers build --no-cache               # Build without Docker layer cache
-yarn shaka-perf servers prune-cache                    # Prune only this project's build cache
-yarn shaka-perf servers prune-cache --images           # Also remove control/experiment images
+shaka-perf servers build                          # Build both images in parallel
+shaka-perf servers build --target experiment      # Build only one
+shaka-perf servers build --no-cache               # Build without Docker layer cache
+shaka-perf servers prune-cache                    # Prune only this project's build cache
+shaka-perf servers prune-cache --images           # Also remove control/experiment images
 ```
 
 Twin-server builds use an auto-created `docker-container` Buildx builder named
@@ -139,31 +120,15 @@ Add `--images` to also remove the configured control and experiment images.
 Image removal is not forced; stop containers that still reference the images
 before retrying.
 
-### Containers and Servers
-
-```bash
-yarn shaka-perf servers start-containers               # Start Docker containers
-yarn shaka-perf servers start-servers                  # Start servers via Overmind
-yarn shaka-perf servers stop-containers                # Stop and remove volumes
-```
-
-### Running Commands in Containers
-
-```bash
-yarn shaka-perf servers run-cmd experiment bash
-yarn shaka-perf servers run-cmd experiment "bundle exec rails console"
-yarn shaka-perf servers run-cmd-parallel "bundle exec rake db:migrate"
-```
-
 ### Checking Out Branches
 
 ```bash
 # Put the experiment on a branch and control on its merge base with origin/main
-yarn shaka-perf servers checkout feature-x
+shaka-perf servers checkout feature-x
 
 # Move one side on its own (branch, origin/<branch>, or commit)
-yarn shaka-perf servers checkout control main
-yarn shaka-perf servers checkout experiment feature-x
+shaka-perf servers checkout control main
+shaka-perf servers checkout experiment feature-x
 ```
 
 Each checkout fetches, switches, and fast-forwards to upstream; it refuses to
@@ -176,9 +141,30 @@ After moving only one side, you can limit the build to that side with
 ### Syncing Changes
 
 ```bash
-yarn shaka-perf servers sync-changes experiment
-yarn shaka-perf servers sync-changes control
+shaka-perf servers sync-changes experiment
+shaka-perf servers sync-changes control
 ```
+
+`sync-changes` copies changed worktree files (staged, unstaged, and untracked)
+into the container over the bind mount; it runs no build and restarts nothing.
+App build steps go through `run-cmd`, e.g.
+`shaka-perf servers run-cmd experiment "bundle exec rake assets:precompile"`.
+Three traps make a run measure code you did not mean to measure, often as a
+clean "no difference":
+
+- `start-containers` clears synced files; sync again after it.
+- Reverting a synced file to `HEAD` makes it no longer a changed file, so the
+  container keeps the undone edit. To start clean, run `start-containers` and
+  `start-servers`, then sync and build again.
+- A committed change is not a worktree change. After committing, rebuild the
+  experiment image with `servers build --target experiment`, then rerun
+  `start-containers` and `start-servers` before measuring.
+
+To confirm the experiment served your change, grep the built output inside the
+container (`shaka-perf servers run-cmd experiment "grep -rl '<string>' <build-output-dir>"`),
+or check that a bundle's name or size differs between
+`control_network_activity.txt` and `experiment_network_activity.txt` in the
+test's artifacts.
 
 Manual sync, running-menu auto-sync, and `copy-changes-to-ssh` always leave
 `audit-results/`, `compare-results/`, and `compare-bisect-results/` on the host
@@ -204,32 +190,9 @@ twinServers: {
 Paths use gitignore pattern syntax and are relative to the Git repository root.
 Supplying `folders` or `files` replaces that corresponding default list.
 
-### CI / SSH Integration
+### Everything else
 
-```bash
-# Copy local changes to CI containers via SSH
-yarn shaka-perf servers copy-changes-to-ssh <port> <host>
-yarn shaka-perf servers copy-changes-to-ssh <port> <host> experiment
-
-# Forward CI ports to localhost
-yarn shaka-perf servers forward-ports <port> <host>
-```
-
-### Other
-
-```bash
-yarn shaka-perf servers get-config <key>               # Print a resolved config value
-yarn shaka-perf servers customize-docker-compose       # Copy bundled docker-compose.yml for customization
-yarn shaka-perf servers say "Build complete"           # Text-to-speech notification
-```
-
-## Options
-
-```
--c, --config <file>    Config file path (default: abtests.config.ts in cwd)
--t, --target <name>    Build target: "control" or "experiment"
-    --no-cache         Disable Docker layer cache
--v, --verbose          Verbose output
--h, --help             Show help
-    --version          Show version
-```
+`start-containers`, `stop-containers`, `run-cmd`, `run-cmd-parallel`,
+`get-config`, `copy-changes-to-ssh`, `forward-ports`, `customize-docker-compose`,
+and `say` do what `shaka-perf servers --help` says; each subcommand's `--help`
+lists its arguments and flags.

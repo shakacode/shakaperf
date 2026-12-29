@@ -18,7 +18,7 @@ This guide walks you through adding twin-servers to a project that already has a
 ## 1. Create the config file
 
 Run `shaka-perf init` to create a starter `abtests.config.ts` in your project.
-Install the skills using the [agent guide](../../docs/for-ai-agents.md#install-and-scaffold). They cover:
+Install the skills as shown in the [README](../../README.md#usage). They cover:
 
 - `shaka-perf` — a map of the CLI commands that points the agent at each command's `--help`.
 - `shaka-perf-add-coverage` — adds focused source-aware visual-regression tests.
