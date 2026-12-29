@@ -11016,7 +11016,7 @@ __metadata:
     react: "npm:^19.0.0"
     react-dom: "npm:^19.0.0"
     semver: "npm:^7.8.5"
-    shaka-shared: "npm:0.7.1"
+    shaka-shared: "npm:0.7.21"
     sharp: "npm:^0.35.5"
     tesseract.js: "npm:^7.0.0"
     ts-jest: "npm:^29.2.0"
@@ -11031,18 +11031,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"shaka-shared@npm:0.7.1":
-  version: 0.7.1
-  resolution: "shaka-shared@npm:0.7.1"
-  dependencies:
-    chalk: "npm:^4.1.2"
-  peerDependencies:
-    playwright-core: ^1.50.0
-  checksum: 10c0/59ca30aaf1eaf95feddadf5d7855271c68d6aa01dd80dae5bba914ecbf15e8ff171ad1557220bbf129e32bfefb72986a2c56e673aac98aca5b4cf7bd1f91d535
-  languageName: node
-  linkType: hard
-
-"shaka-shared@workspace:^, shaka-shared@workspace:packages/shaka-shared":
+"shaka-shared@npm:0.7.21, shaka-shared@workspace:^, shaka-shared@workspace:packages/shaka-shared":
   version: 0.0.0-use.local
   resolution: "shaka-shared@workspace:packages/shaka-shared"
   dependencies:
