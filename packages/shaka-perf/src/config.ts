@@ -249,6 +249,10 @@ export const VisregConfigSchema = z
     // Category override of `shared.playwrightOptions` (partial, per-key).
     playwrightOptions: PlaywrightOptionsOverrideSchema.optional(),
     resembleOutputOptions: ResembleOutputOptionsSchema.optional(),
+    /** WebP quality of the saved screenshots. Comparison always uses exact pixels. */
+    screenshotQuality: z.number().int().min(1).max(100).default(80),
+    /** Divides the width and height of the saved screenshots: 1 is full size, 2 is half. */
+    screenshotDownScale: z.number().min(1).default(1),
   })
   .strict();
 

@@ -109,6 +109,10 @@ export interface VisregConfigInput {
   /** Category override of `shared.playwrightOptions` (partial, per-key). */
   playwrightOptions?: Partial<PlaywrightOptionsInput>;
   resembleOutputOptions?: ResembleOutputOptionsInput;
+  /** WebP quality of the saved screenshots, 1 to 100. Defaults to 80. */
+  screenshotQuality?: number;
+  /** Divides the width and height of the saved screenshots. Defaults to 1, full size; 2 is half. */
+  screenshotDownScale?: number;
 }
 
 export interface PerfConfigInput {
@@ -122,6 +126,8 @@ export interface PerfConfigInput {
   // wait before measuring; the engine layers in `formFactor` / `screenEmulation`.
   lighthouseConfig?: Record<string, unknown>;
   plotTitle?: string;
+  /** `performance.measure` names to compare as ms metrics (summed per sample, 0 when none ran). */
+  customMetrics?: string[];
   /**
    * Category override of `shared.playwrightOptions` (partial, per-key).
    * Lighthouse is chromium-only; `args`/`headless` map onto its

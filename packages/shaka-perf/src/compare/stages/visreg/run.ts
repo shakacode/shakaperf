@@ -13,7 +13,7 @@ import chalk from 'chalk';
 import visregRunner from '../../../visreg/core/runner';
 import { resolvePlaywrightOptions } from '../../../config';
 import { withCdpPort } from '../../../troubleshoot/debug-session';
-import type { VisregConfig, Viewport } from '../../../config';
+import type { Viewport } from '../../../config';
 import type { TestContext } from '../../../stage/stage';
 import {
   captureFailureScreenshot,
@@ -25,6 +25,7 @@ import {
 } from '../shared/runtime';
 import type { VisregResult, VisregStageConfig } from '../visreg';
 import { readVisregArtifacts } from './artifacts';
+import { replacePngsWithWebp } from './webp-screenshots';
 
 const SINGLE_UNIT_ENGINE_PARALLELISM = 1;
 
@@ -99,10 +100,11 @@ export async function runVisregUnit(
     if (!artifactSet) {
       throw new Error(`visreg did not produce artifacts for ${ctx.viewport.label}`);
     }
+    const artifacts = await replacePngsWithWebp(ctx.artifacts.dir, artifactSet.artifacts, ctx.config.visreg);
     // Never finishing is what keeps the browser — and so the run — alive.
     // AFTER the artifacts are read, so screenshots and diffs are still written.
     if (ctx.runtime.keepBrowserOpen) await new Promise<never>(() => {});
-    return artifactSet.artifacts;
+    return artifacts;
   } catch (err) {
     const message = (err as Error).message || String(err);
     console.error(chalk.red(`visreg engine error: ${message}`));
@@ -115,7 +117,7 @@ export async function runVisregUnit(
 }
 
 function writeTempVisregConfig(
-  visregConfig: Omit<VisregConfig, 'viewports'> & { viewports: Viewport[] },
+  visregConfig: Omit<VisregStageConfig, 'testPathPattern'> & { viewports: Viewport[] },
   unitArtifactsDir: string,
 ): string {
   const payload = {

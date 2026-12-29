@@ -56,9 +56,8 @@ TracerBench (and the earlier versions of this codebase) used Mann-Whitney U + un
 
 ## Thresholds and decision rules
 
-- `perf.pValueThreshold` (default **0.05**) — the significance level `α` against which the Wilcoxon p-value is compared. The confidence interval is computed at `1 − α`.
-- `perf.regressionThreshold` (default **50 ms**) — absolute magnitude required to treat a significant result as a regression worth alerting on. Noise is one thing; moving a metric by 50 ms is another. It applies only to millisecond metrics; KB and non-CLS `/100` metrics use `1`, CLS uses its own rule (delta greater than `5` or crossing a quality boundary at `10` or `25`), and other units use `0.5`.
-- `perf.regressionThresholdStat` (default **`estimator`**, the Hodges-Lehmann paired estimate) — which statistic the magnitude threshold is checked against.
+- `--pValueThreshold` (default **0.01**) — the significance level `α` against which the Wilcoxon p-value is compared. The confidence interval is computed at `1 − α`.
+- `--regressionThreshold` (default **50 ms**) — absolute magnitude required to treat a significant result as a regression worth alerting on. Noise is one thing; moving a metric by 50 ms is another.
 - Practical-significance floor: the reporter hides significant results with `|HL estimator| < 1 ms` to avoid cluttering output with mathematically-significant-but-operationally-meaningless deltas.
 
 ## Limitations and honest caveats

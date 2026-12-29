@@ -12,6 +12,29 @@ version being released and updates the "Current version" line at the bottom.
 
 ---
 
+## Unreleased
+
+### Visual diff screenshots are saved as WebP, not PNG
+
+`compare` still compares exact PNG pixels, but once a test's visual diff is
+finished it replaces the PNGs in `artifacts/visreg/control_screenshots/` and
+`artifacts/visreg/experiment_screenshots/` with full-size WebP files of the same
+name. `visreg.json` and `artifacts/visreg/report.json` name the `.webp` files.
+
+`.abtest.ts` files and `abtests.config.ts` need no change. Scripts that build
+these paths themselves must use the new extension:
+
+```diff
+- experiment_screenshots/failed_diff_*.png
++ experiment_screenshots/failed_diff_*.webp
+```
+
+The new `visreg.screenshotQuality` (default 80) and `visreg.screenshotDownScale`
+(default 1, full size) options adjust the saved files.
+
+WebP is lossy, so a saved run can no longer be compared pixel by pixel again.
+Run `compare` again instead.
+
 ## 0.7.2 — 2026-12-28
 
 ### `--keep-old-results` removed from `audit` and `compare`
@@ -44,8 +67,8 @@ nvm install 22 && shaka-perf compare
 `.claude/skills`. `--out` still selects the config path; `--force` replaces only
 that config and leaves existing skills untouched.
 
-Install skills with `npx skills add shakacode/shakaperf` as shown in the
-[README](README.md#usage).
+Install skills with `npx skills add shakacode/shakaperf` using the
+[agent installation guide](docs/for-ai-agents.md#install-and-scaffold).
 
 ## 0.3.0 — 2026-09-13
 

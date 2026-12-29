@@ -16,7 +16,6 @@ interface ResembleDiffData {
 
 export default function storeFailedDiff (testPath: string, data: ResembleDiffData) {
   const failedDiffFilename = getFailedDiffFilename(testPath);
-  console.log('   See:', failedDiffFilename);
 
   const failedDiffStream = fs.createWriteStream(failedDiffFilename);
   const ext = failedDiffFilename.substring(failedDiffFilename.lastIndexOf('.') + 1);

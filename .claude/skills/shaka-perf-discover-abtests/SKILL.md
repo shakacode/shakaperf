@@ -276,11 +276,11 @@ This prints status, diff%, whitespace%, and engine errors per test. Act on these
 
 A test that passes (0 diff) can still be broken if both control and experiment captured blank/useless content. The `whitePixelPercent` field catches this — high whitespace on a passing test means the selector is wrong.
 
-**2. Inspect screenshots visually** — use the Read tool on `.png` files. Each test+viewport gets a unit dir under `compare-results/` (named `<test-name-slug>-<viewport>-<hash>`):
+**2. Inspect screenshots visually** — use the Read tool on `.webp` files. Each test+viewport gets a unit dir under `compare-results/` (named `<test-name-slug>-<viewport>-<hash>`):
 
 - `compare-results/<unit>/artifacts/control_screenshots/`
 - `compare-results/<unit>/artifacts/experiment_screenshots/`
-- `compare-results/<unit>/artifacts/experiment_screenshots/failed_diff_*.png`
+- `compare-results/<unit>/artifacts/experiment_screenshots/failed_diff_*.webp`
 
 Always look at screenshots before deciding on a fix. Do not rely on diff percentage alone.
 
