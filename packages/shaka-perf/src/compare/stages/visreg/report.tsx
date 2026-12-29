@@ -152,16 +152,17 @@ function VisregDialogImages({ row, diffImage }: { row: VisregArtifact; diffImage
 }
 
 function DialogScrubber({ row }: { row: VisregArtifact }) {
-  const { controlSize, experimentSize, diffSize } = row;
+  const { controlSize, experimentSize } = row;
+  const maxImgW = controlSize && experimentSize ? Math.max(controlSize.w, experimentSize.w) : undefined;
   const maxImgH = controlSize && experimentSize ? Math.max(controlSize.h, experimentSize.h) : undefined;
   return (
     <figure className="artifact-dialog__image artifact-dialog__image--scrubber">
       <figcaption>scrubber · control ↔ experiment</figcaption>
-      <ImageViewport actualSize="fit-width" width={diffSize?.w} height={maxImgH}>
+      <ImageViewport actualSize="fit-width" width={maxImgW} height={maxImgH}>
         <Scrubber
           beforeSrc={row.controlImage}
           afterSrc={row.experimentImage}
-          imgW={diffSize?.w}
+          imgW={maxImgW}
           maxImgH={maxImgH}
         />
       </ImageViewport>
