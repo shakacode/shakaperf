@@ -1,12 +1,12 @@
 {
   "name": "shaka-perf",
-  "version": "0.7.2",
+  "version": "0.7.21",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "shaka-perf",
-      "version": "0.7.2",
+      "version": "0.7.21",
       "hasInstallScript": true,
       "license": "SEE LICENSE IN LICENSE.md",
       "dependencies": {
