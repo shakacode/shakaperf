@@ -57,6 +57,10 @@ export async function replacePngsWithWebp(
 
   for (const png of pngs) fs.rmSync(png);
 
+  for (const { pair } of report.tests) {
+    if (pair.diffImage) console.log('See:', path.join(visregDir, pair.diffImage));
+  }
+
   return artifacts.map((artifact) => ({
     ...artifact,
     controlImage: webpPath(artifact.controlImage),

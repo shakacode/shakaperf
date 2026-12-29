@@ -7,7 +7,7 @@
 
 import type { CSSProperties } from 'react';
 import type { StageRenderEntry } from '../../../stage/stage';
-import type { VisregArtifact, VisregResult } from '../visreg';
+import type { ImageSize, VisregArtifact, VisregResult } from '../visreg';
 import {
   DetailedArtifactDialog,
   ImageViewport,
@@ -139,11 +139,11 @@ function VisregDialogImages({ row, diffImage }: { row: VisregArtifact; diffImage
   // right of the diff and overlays control/experiment behind a draggable wipe.
   return (
     <div className={`artifact-dialog__image-grid${diffImage ? ' artifact-dialog__image-grid--quad' : ''}`}>
-      <DialogImage kind={diffImage ? 'control' : 'no diff'} src={row.controlImage} />
+      <DialogImage kind={diffImage ? 'control' : 'no diff'} src={row.controlImage} size={row.controlSize} />
       {diffImage ? (
         <>
-          <DialogImage kind="experiment" src={row.experimentImage} />
-          <DialogImage kind="diff" src={diffImage} />
+          <DialogImage kind="experiment" src={row.experimentImage} size={row.experimentSize} />
+          <DialogImage kind="diff" src={diffImage} size={row.diffSize} />
           <DialogScrubber row={row} />
         </>
       ) : null}
@@ -152,16 +152,16 @@ function VisregDialogImages({ row, diffImage }: { row: VisregArtifact; diffImage
 }
 
 function DialogScrubber({ row }: { row: VisregArtifact }) {
-  const b = row.diffBbox;
-  const maxImgH = b ? Math.max(b.controlImgH, b.experimentImgH) : undefined;
+  const { controlSize, experimentSize, diffSize } = row;
+  const maxImgH = controlSize && experimentSize ? Math.max(controlSize.h, experimentSize.h) : undefined;
   return (
     <figure className="artifact-dialog__image artifact-dialog__image--scrubber">
       <figcaption>scrubber · control ↔ experiment</figcaption>
-      <ImageViewport actualSize="fit-width" width={b?.imgW} height={maxImgH}>
+      <ImageViewport actualSize="fit-width" width={diffSize?.w} height={maxImgH}>
         <Scrubber
           beforeSrc={row.controlImage}
           afterSrc={row.experimentImage}
-          imgW={b?.imgW}
+          imgW={diffSize?.w}
           maxImgH={maxImgH}
         />
       </ImageViewport>
@@ -169,11 +169,11 @@ function DialogScrubber({ row }: { row: VisregArtifact }) {
   );
 }
 
-function DialogImage({ kind, src }: { kind: string; src: string }) {
+function DialogImage({ kind, src, size }: { kind: string; src: string; size?: ImageSize }) {
   return (
     <figure className="artifact-dialog__image">
       <figcaption>{kind}</figcaption>
-      <ImageViewport actualSize="fit-width"><img src={src} alt={kind} /></ImageViewport>
+      <ImageViewport actualSize="fit-width" width={size?.w} height={size?.h}><img src={src} alt={kind} /></ImageViewport>
     </figure>
   );
 }

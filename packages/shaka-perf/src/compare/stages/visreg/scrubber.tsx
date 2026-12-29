@@ -41,7 +41,7 @@ interface ScrubberProps {
  *   control image, bottom portion is the background color which covers
  *   experiment's tail (no mixed/unpaired content leaks through).
  *
- * When `imgW` / `maxImgH` aren't known (rare — rows without diffBbox), fall
+ * When `imgW` / `maxImgH` aren't known (rare — rows without recorded sizes), fall
  * back to letting `.scrubber__base` drive the size in flow.
  */
 export function Scrubber({ beforeSrc, afterSrc, imgW, maxImgH }: ScrubberProps) {
