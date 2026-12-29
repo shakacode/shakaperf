@@ -12,7 +12,7 @@ version being released and updates the "Current version" line at the bottom.
 
 ---
 
-## Unreleased
+## 0.7.21 — 2026-12-29
 
 ### Visual diff screenshots are saved as WebP, not PNG
 
@@ -605,5 +605,5 @@ Notes:
 ---
 
 <!-- deploy: keep this line last; /deploy updates the version on publish -->
-Current version: shaka-perf 0.7.2, shaka-shared 0.7.1 (breaking changes under
+Current version: shaka-perf 0.7.21, shaka-shared 0.7.21 (breaking changes under
 **Unreleased** ship in the next release).
