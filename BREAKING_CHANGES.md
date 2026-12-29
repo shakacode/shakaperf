@@ -44,8 +44,8 @@ nvm install 22 && shaka-perf compare
 `.claude/skills`. `--out` still selects the config path; `--force` replaces only
 that config and leaves existing skills untouched.
 
-Install skills with `npx skills add shakacode/shakaperf` using the
-[agent installation guide](docs/for-ai-agents.md#install-and-scaffold).
+Install skills with `npx skills add shakacode/shakaperf` as shown in the
+[README](README.md#usage).
 
 ## 0.3.0 — 2026-09-13
 
