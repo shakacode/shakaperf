@@ -126,6 +126,8 @@ export interface PerfConfigInput {
   // wait before measuring; the engine layers in `formFactor` / `screenEmulation`.
   lighthouseConfig?: Record<string, unknown>;
   plotTitle?: string;
+  /** `performance.measure` names to compare as ms metrics (summed per sample, 0 when none ran). */
+  customMetrics?: string[];
   /**
    * Category override of `shared.playwrightOptions` (partial, per-key).
    * Lighthouse is chromium-only; `args`/`headless` map onto its

@@ -16,6 +16,7 @@ import { createInitCommand } from './compare/cli/init';
 import { getCompareMeasurementOptionDefaults } from './compare/cli/shared-options';
 import { getCLIDefaultsFromConfig } from './cli-defaults';
 import { createDiscoverAbtestsCommand } from './discover-abtests/cli/program';
+import { createListTestsCommand } from './list-tests/program';
 import { createProcessesCommand, markCurrentProcess } from './processes/program';
 import { createWarmEmailCommand } from './warm-email/program';
 import { createColdEmailCommand } from './cold-email/program';
@@ -51,6 +52,7 @@ async function main(): Promise<void> {
     createBisectCommand({ optionDefaults: compareOptionDefaults }),
     auditCmd,
     createDiscoverAbtestsCommand(),
+    createListTestsCommand(),
     createServersCommand(),
     createProcessesCommand(),
     createWarmEmailCommand(),

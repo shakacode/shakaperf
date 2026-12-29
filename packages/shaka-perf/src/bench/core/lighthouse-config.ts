@@ -182,6 +182,8 @@ export interface LighthouseBenchmarkOptions {
   lhConfig: LighthouseConfig;
   resultsFolder?: string;
   markers?: Marker[];
+  /** `perf.customMetrics`: `performance.measure` names to report as ms metrics. */
+  customMetrics?: string[];
   /**
    * Fully resolved URL the Lighthouse worker should navigate for this side.
    * Group/path resolution belongs to the pipeline before the worker boundary.
