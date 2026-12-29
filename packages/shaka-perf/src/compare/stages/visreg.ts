@@ -55,7 +55,8 @@ export interface VisregArtifact {
 
 export type VisregResult = VisregArtifact[];
 
-export interface VisregStageConfig extends Omit<VisregConfig, 'viewports'> {
+export interface VisregStageConfig
+  extends Omit<VisregConfig, 'viewports' | 'screenshotQuality' | 'screenshotDownScale'> {
   readonly testPathPattern?: string | undefined;
 }
 

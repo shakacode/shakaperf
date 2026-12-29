@@ -26,6 +26,7 @@ Built on Playwright. Uses pixel-level diffing to detect visual changes and gener
 - [Playwright Engine Configuration](#playwright-engine-configuration)
 - [Reporting](#reporting)
 - [Performance Tuning](#performance-tuning)
+- [Saved Screenshots](#saved-screenshots)
 - [Resemble.js Output Options](#resemblejs-output-options)
 - [Debugging](#debugging)
 - [Git Integration](#git-integration)
@@ -367,6 +368,19 @@ Concurrency is owned by the compare runner: each engine invocation measures one
 test at one viewport, and `shared.parallelism` in `abtests.config.ts` controls
 how many such units run at once. The engine's internal capture/compare limits
 are pinned per unit by the runner and are not user-configurable.
+
+## Saved Screenshots
+
+Screenshots are compared as exact PNG pixels. Once a test's visual diff is finished, its PNGs are replaced with WebP files. Two options control those files, and neither changes the comparison:
+
+```ts
+visreg: {
+  screenshotQuality: 80,  // WebP quality, 1 to 100
+  screenshotDownScale: 1, // 1 keeps the full size, 2 halves the width and height
+}
+```
+
+WebP allows at most 16,383 px in height, so a taller screenshot is shrunk to fit.
 
 ## Resemble.js Output Options
 
