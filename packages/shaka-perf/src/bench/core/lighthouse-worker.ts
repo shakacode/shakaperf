@@ -48,7 +48,7 @@ import { runLighthouse, accessibilityScoreFromLhr } from './run-lighthouse';
 import { SHAKA_PERF_ANNOTATION_PREFIX } from './timeline-comparison';
 import { settleAfterTest } from '../../pipeline/settle-after-test';
 import { importPatchedLighthouse } from './patched-lighthouse';
-import { extractMarkers } from './extract-markers';
+import { extractMarkers, extractUserTimingMeasures } from './extract-markers';
 import { injectINPObserver, collectINP } from './inp';
 import { createInteractionRecorder } from './interaction-recorder';
 import { attachInteractionOverlay } from '../../pipeline/interaction-overlay';
@@ -521,6 +521,8 @@ class LighthouseWorkerSampler {
       for (const phase of extractMarkers(runnerResult, markers ?? DEFAULT_MARKERS, '')) {
         phases.push({ ...phase, duration: phase.duration * multiplier });
       }
+      // Unscaled: a measure can span network waits, which CPU throttling doesn't slow.
+      phases.push(...extractUserTimingMeasures(runnerResult, options.customMetrics ?? []));
       if (inp != null && inp > 0) {
         phases.push({
           phase: 'interaction-to-next-paint',

@@ -108,6 +108,32 @@ export function extractMarkers(
   return results;
 }
 
+/**
+ * One ms phase per name: the summed duration of every `performance.measure`
+ * with that name. Chrome traces a measure as a 'b'/'e' pair sharing name and
+ * async id, or as one 'X' event with `dur`.
+ */
+export function extractUserTimingMeasures(result: RunnerResult, names: string[]): PhaseSample[] {
+  if (names.length === 0) return [];
+  const wanted = new Set(names);
+  const totalsUs = new Map<string, number>(names.map((name) => [name, 0]));
+  const openBegins = new Map<string, number[]>();
+  for (const event of result.artifacts.Trace.traceEvents as any[]) {
+    if (!wanted.has(event.name) || !event.cat?.includes('blink.user_timing')) continue;
+    const key = `${event.name}\u0000${event.id ?? event.id2?.local ?? event.id2?.global ?? ''}`;
+    if (event.ph === 'b') {
+      const open = openBegins.get(key);
+      if (open) open.push(event.ts); else openBegins.set(key, [event.ts]);
+    } else if (event.ph === 'e') {
+      const beginTs = openBegins.get(key)?.pop();
+      if (beginTs != null) totalsUs.set(event.name, totalsUs.get(event.name)! + event.ts - beginTs);
+    } else if (event.ph === 'X' && event.dur) {
+      totalsUs.set(event.name, totalsUs.get(event.name)! + event.dur);
+    }
+  }
+  return names.map((name) => ({ phase: name, duration: totalsUs.get(name)!, sign: 1, start: 0, unit: 'ms' }));
+}
+
 export interface TestAnnotationMark {
   label: string;
   /** Raw trace `ts` in microseconds (devtools-log clock). */

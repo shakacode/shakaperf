@@ -76,6 +76,7 @@ export async function runPerfEngineStage(
     // per-test config), with keep-open riding along.
     headed: ctx.runtime.headed,
     settleAfterTestMs: ctx.runtime.settleAfterTestMs,
+    customMetrics: ctx.config.perf.customMetrics,
     playwrightOptions: {
       ...resolvePlaywrightOptions(ctx.config, 'perf'),
       ...(ctx.runtime.keepBrowserOpen ? { keepBrowserOpen: true } : {}),

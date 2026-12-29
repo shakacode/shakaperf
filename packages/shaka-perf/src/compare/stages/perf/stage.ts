@@ -23,7 +23,7 @@ import type { WorkerPool } from '../../../pipeline/worker-pool';
 import type { PerfArtifact } from '../perf';
 import { PerfArtifactView } from '../shared/perf-report';
 
-export interface PerfStageConfig extends Omit<PerfConfig, 'viewports'> {
+export interface PerfStageConfig extends Omit<PerfConfig, 'viewports' | 'customMetrics'> {
   readonly saveArtifacts: boolean;
   readonly statisticalAnalysis: boolean;
 }

@@ -285,6 +285,9 @@ export const PerfConfigSchema = z
       .record(z.unknown())
       .optional() as z.ZodType<PerfLighthouseConfig | undefined>,
     plotTitle: z.string().optional(),
+    // `performance.measure` names to compare as ms metrics, one per name: the
+    // sum of every measure with that name in the sample (0 when none ran).
+    customMetrics: z.array(z.string().min(1)).default([]),
     // Category override of `shared.playwrightOptions` (partial, per-key).
     // Lighthouse is chromium-only: `browser` must stay 'chromium';
     // `args` maps onto its chrome-launcher flags.
