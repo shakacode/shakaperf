@@ -17,7 +17,8 @@ import {
   createComparePipeline,
 } from '../compare-pipeline';
 import type { AccessibilityCompareResult, AccessibilityCompareSummary } from '../stages/accessibility';
-import type { VisregArtifact, VisregResult } from '../stages/visreg';
+import type { VisregArtifact } from '../stages/visreg';
+import { visregResult } from './fixtures/visreg-result';
 import { runPipeline } from '../../pipeline/runner';
 import { buildAbTestsConfig, type AbTestsConfig } from '../../config';
 
@@ -58,18 +59,16 @@ describe('compare accessibility pipeline integration', () => {
         testPathPattern: 'checkout',
         visregMismatchThreshold: 0.2,
         perfNumberOfMeasurements: 7,
-        accessibility: { tags: ['wcag2a'] },
       });
   });
 
-  it('runs accessibility as a stage of the visreg category', () => {
+  it('has no accessibility stage: visreg scans its own pages', () => {
     expect(comparePipelineMetadata.categories).toEqual(['visreg', 'perf']);
     expect(comparePipelineMetadata.stages).toEqual([
       'visreg',
       'perf-warmup',
       'perf',
       'perf-low-noise',
-      'accessibility',
     ]);
 
     const pipeline = createComparePipeline(baseConfig());
@@ -123,8 +122,7 @@ describe('compare accessibility pipeline integration', () => {
     const actualChips = pipeline.chipsForAllTests([{
       test,
       results: {
-        [stageIds.visreg]: [],
-        [stageIds.accessibility]: [entry(result)],
+        [stageIds.visreg]: [entry(result)],
         [stageIds.perfWarmup]: [],
         [stageIds.perf]: [],
         [stageIds.perfLowNoise]: [],
@@ -149,8 +147,7 @@ describe('compare accessibility pipeline integration', () => {
     const sorts = pipeline.sortsForAllTests([{
       test,
       results: {
-        [stageIds.visreg]: [],
-        [stageIds.accessibility]: [entry(result)],
+        [stageIds.visreg]: [entry(result)],
         [stageIds.perfWarmup]: [],
         [stageIds.perf]: [],
         [stageIds.perfLowNoise]: [],
@@ -169,8 +166,7 @@ describe('compare accessibility pipeline integration', () => {
     const chips = pipeline.chipsForAllTests([{
       test,
       results: {
-        [stageIds.visreg]: [],
-        [stageIds.accessibility]: [entry(accessibilityResult({
+        [stageIds.visreg]: [entry(accessibilityResult({
           new: 1,
           fixed: 0,
           changed: 0,
@@ -210,8 +206,7 @@ describe('compare accessibility pipeline integration', () => {
     const chips = pipeline.chipsForAllTests([{
       test,
       results: {
-        [stageIds.visreg]: [],
-        [stageIds.accessibility]: [entry(result)],
+        [stageIds.visreg]: [entry(result)],
         [stageIds.perfWarmup]: [],
         [stageIds.perf]: [],
         [stageIds.perfLowNoise]: [],
@@ -226,8 +221,7 @@ describe('compare accessibility pipeline integration', () => {
     const sorts = pipeline.sortsForAllTests([{
       test,
       results: {
-        [stageIds.visreg]: [],
-        [stageIds.accessibility]: [entry(result)],
+        [stageIds.visreg]: [entry(result)],
         [stageIds.perfWarmup]: [],
         [stageIds.perf]: [],
         [stageIds.perfLowNoise]: [],
@@ -252,24 +246,19 @@ function baseConfig(): Parameters<typeof createComparePipeline>[0] {
     perfPValueThreshold: 0.05,
     perfRegressionThresholdStat: 'estimator',
     perfSamplingMode: 'simultaneous',
-    accessibility: {
-      tags: [],
-      disableRules: [],
-      failOnViolation: true,
-      playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
-    },
   };
 }
 
-function entry(result: AccessibilityCompareResult) {
+function entry(accessibility: AccessibilityCompareResult) {
+  const measurement = visregResult([], accessibility);
   return {
-    stage: stageIds.accessibility,
-    measurement: result,
+    stage: stageIds.visreg,
+    measurement,
     outcome: {
       ...executionFixture(),
       kind: 'ok' as const,
-      stage: stageIds.accessibility,
-      measurement: result,
+      stage: stageIds.visreg,
+      measurement,
     },
   };
 }
@@ -319,7 +308,8 @@ function artifact(selector: string, overrides: Partial<VisregArtifact> = {}): Vi
   };
 }
 
-function visualChips(measurement: VisregResult) {
+function visualChips(screenshots: VisregArtifact[]) {
+  const measurement = visregResult(screenshots);
   const test = testDefinition();
   const visreg = [{
     stage: stageIds.visreg,
@@ -327,7 +317,7 @@ function visualChips(measurement: VisregResult) {
     outcome: { ...executionFixture(), kind: 'ok' as const, stage: stageIds.visreg, measurement },
   }];
   const chips = createComparePipeline(baseConfig()).chipsForAllTests([{
-    test, results: { [stageIds.visreg]: visreg, [stageIds.accessibility]: [], [stageIds.perf]: [], [stageIds.perfWarmup]: [], [stageIds.perfLowNoise]: [] },
+    test, results: { [stageIds.visreg]: visreg, [stageIds.perf]: [], [stageIds.perfWarmup]: [], [stageIds.perfLowNoise]: [] },
   }]).get(test) ?? [];
   return {
     unstable: chips.find(chip => chip.tag === 'visreg unstable'),

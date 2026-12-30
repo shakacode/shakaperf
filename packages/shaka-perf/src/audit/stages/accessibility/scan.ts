@@ -64,8 +64,6 @@ export interface AccessibilityPageScanResult {
 export interface AccessibilityPageScanOptions {
   url: string;
   isControl: boolean;
-  /** What the test body sees, and whose `playwrightOptions` apply. */
-  testType: 'visreg' | 'accessibility';
   screenshotFilename: string;
   captureFailure?: (input: {
     page: Page;
@@ -95,7 +93,7 @@ export async function scanAccessibilityPage(
     // per-test effective config, consistent with beforeNavigate below. A test
     // that raises `shared.playwrightOptions.waitTimeout` or flips
     // `ignoreHTTPSErrors` therefore takes effect on its own a11y scan.
-    const effectivePwOptions = resolvePlaywrightOptions(ctx.config, options.testType);
+    const effectivePwOptions = resolvePlaywrightOptions(ctx.config, 'accessibility');
     context = await browser.newContext({
       ...stageContextOptions(ctx.viewport, effectivePwOptions),
       ...deviceContextOptions(
@@ -110,7 +108,7 @@ export async function scanAccessibilityPage(
       url: options.url,
       viewport: ctx.viewport,
       isControl: options.isControl,
-      testType: options.testType,
+      testType: 'accessibility',
       beforeNavigate: ctx.config.shared.beforeNavigate,
     });
     page = await context.newPage();
@@ -227,7 +225,7 @@ async function navigateAccessibilityPage(
       isControl: options.isControl,
       scenario: ctx.test,
       viewport: ctx.viewport,
-      testType: options.testType,
+      testType: 'accessibility',
       annotate,
     }),
   );

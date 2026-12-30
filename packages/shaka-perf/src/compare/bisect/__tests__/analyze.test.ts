@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult as visregMeasurement } from '../../__tests__/fixtures/visreg-result';
 import { stageIds } from '../../../stage/stage-ids';
 import { executionFixture } from '../../../pipeline/__tests__/fixtures/execution';
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from 'shaka-shared';
@@ -40,7 +41,7 @@ function testResult(
           ...executionFixture({ viewport }),
           kind: 'ok' as const,
           stage: stageIds.visreg,
-          measurement: [{
+          measurement: visregMeasurement([{
             selector: '[data-cy="hero-section"]',
             controlImage: 'control.png',
             experimentImage: 'experiment.png',
@@ -50,7 +51,7 @@ function testResult(
             threshold: 0.1,
             diffBbox: null,
             savedByRetries: false,
-          }],
+          }], accessibilityResult(accessibilityStatus)),
         },
         {
           ...executionFixture({ viewport }),
@@ -73,13 +74,12 @@ function testResult(
             }],
           },
         },
-      ] : []),
-      {
+      ] : [{
         ...executionFixture({ viewport }),
         kind: 'ok' as const,
-        stage: stageIds.accessibility,
-        measurement: accessibilityResult(accessibilityStatus),
-      },
+        stage: stageIds.visreg,
+        measurement: visregMeasurement([], accessibilityResult(accessibilityStatus)),
+      }]),
     ],
   };
 }
@@ -273,7 +273,7 @@ describe('bisect regression analysis', () => {
     const result = testResult();
     const visreg = result.outcomes.find((outcome) => outcome.stage === stageIds.visreg)
       ?.measurement as VisregResult;
-    visreg[0]!.diffImage = null;
+    visreg.screenshots[0]!.diffImage = null;
 
     expect(discoverTargets([result])
       .some((target) => target.category === 'visreg')).toBe(false);

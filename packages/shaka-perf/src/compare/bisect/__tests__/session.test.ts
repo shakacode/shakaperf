@@ -5,6 +5,8 @@
  * License in LICENSE.md.
  */
 
+import type { VisregResult } from '../../stages/visreg';
+import { visregResult as visregMeasurement } from '../../__tests__/fixtures/visreg-result';
 import { stageIds } from '../../../stage/stage-ids';
 import { executionFixture } from '../../../pipeline/__tests__/fixtures/execution';
 import { type AbTestDefinition } from 'shaka-shared';
@@ -99,7 +101,7 @@ function resultWithVisualDiff(diffImage: string | null): TestResult {
       ...executionFixture(),
       kind: 'ok',
       stage: stageIds.visreg,
-      measurement: [{
+      measurement: visregMeasurement([{
         selector: 'document',
         controlImage: 'control.png',
         experimentImage: 'experiment.png',
@@ -109,7 +111,7 @@ function resultWithVisualDiff(diffImage: string | null): TestResult {
         threshold: 0.1,
         diffBbox: null,
         savedByRetries: false,
-      }],
+      }]),
     }],
   };
 }
@@ -1385,8 +1387,8 @@ describe('bisect session orchestration', () => {
   it('runs a shared midpoint once for multiple cached targets', async () => {
     const withTwoSelectors = (diffImage: string | null): TestResult => {
       const result = resultWithVisualDiff(diffImage);
-      const visreg = result.outcomes[0]!.measurement as Array<Record<string, unknown>>;
-      visreg.push({ ...visreg[0], selector: '[data-cy="hero"]' });
+      const { screenshots } = result.outcomes[0]!.measurement as VisregResult;
+      screenshots.push({ ...screenshots[0]!, selector: '[data-cy="hero"]' });
       return result;
     };
     const harness = deps({

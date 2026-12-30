@@ -31,10 +31,18 @@ Drop it:
 A test that listed only `'accessibility'` must list `'visreg'` instead, and gets
 screenshots too.
 
-**`--categories accessibility` is an error in `compare` and `bisect`.** Use
-`--categories visreg`. To run only the scan in `compare`, use
-`--stages accessibility`; to run only screenshots, use
-`--skip-stages accessibility`. `audit --categories accessibility` still works.
+**`compare` has no `accessibility` stage.** Screenshots and the scan are one
+stage, `visreg`, with one result. `--categories accessibility` and
+`--stages accessibility` are errors in `compare`: use `visreg`.
+`--skip-stages accessibility` is ignored with a warning. Nothing runs
+screenshots without the scan. `audit --categories accessibility` still works.
+
+**A page that cannot be scanned fails `visreg`** for that test and viewport.
+It used to fail only the accessibility stage.
+
+**Saved visreg results have a new shape**: `measurement` was the list of
+screenshots and is now `{ screenshots, accessibility }`. Delete old
+`compare-results/` and `compare-bisect-results/` and run again.
 
 **The test body and `beforeNavigate` get `testType: 'visreg'`.** In `compare`
 nothing passes `'accessibility'` any more, so a branch on it silently stops

@@ -71,7 +71,7 @@ To look at a failing page rather than measure it, use `yarn shaka-perf troublesh
   "schemaVersion": 1,
   "shakaPerfVersion": "0.7.0",
   "meta": { "controlUrl": "...", "experimentUrl": "...", "errors": [ /* engine-level errors */ ] },
-  "pipeline": { "name": "compare", "stages": ["visreg", "perf-warmup", "perf", "perf-low-noise", "accessibility"] },
+  "pipeline": { "name": "compare", "stages": ["visreg", "perf-warmup", "perf", "perf-low-noise"] },
   "tests": [
     {
       "id": "<slug>",                    // per test × viewport

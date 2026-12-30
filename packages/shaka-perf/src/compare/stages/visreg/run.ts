@@ -24,7 +24,7 @@ import {
   testPathPatternForSingleTest,
 } from '../shared/runtime';
 import type { VisregResult, VisregStageConfig } from '../visreg';
-import { scanVisregPageForAccessibility } from '../accessibility/shared-page';
+import { createVisregPageScanner } from '../accessibility/shared-page';
 import { readVisregArtifacts } from './artifacts';
 import { replacePngsWithWebp } from './webp-screenshots';
 
@@ -72,6 +72,7 @@ export async function runVisregUnit(
   // rebuild the path: doing so is what let burn drift the engine's output away
   // from where we read it back.
   const unitArtifactsDir = ctx.artifacts.dir;
+  const accessibility = createVisregPageScanner(ctx);
   const configPath = writeTempVisregConfig(visregConfig, unitArtifactsDir);
 
   try {
@@ -85,7 +86,8 @@ export async function runVisregUnit(
     }, {
       comparisonCountsBySelector,
       incrementVisualRoundCounts,
-      inspectPage: scanVisregPageForAccessibility(ctx),
+      // A kept-open page stays as the test left it, for the person inspecting it.
+      inspectPage: ctx.runtime.keepBrowserOpen ? undefined : accessibility.inspectPage,
       captureFailure: async (err, page, isControl) => {
         const media = await captureFailureScreenshot(
           ctx.artifacts,
@@ -102,11 +104,11 @@ export async function runVisregUnit(
     if (!artifactSet) {
       throw new Error(`visreg did not produce artifacts for ${ctx.viewport.label}`);
     }
-    const artifacts = await replacePngsWithWebp(ctx.artifacts.dir, artifactSet.artifacts, ctx.config.visreg);
+    const screenshots = await replacePngsWithWebp(ctx.artifacts.dir, artifactSet.artifacts, ctx.config.visreg);
     // Never finishing is what keeps the browser — and so the run — alive.
     // AFTER the artifacts are read, so screenshots and diffs are still written.
     if (ctx.runtime.keepBrowserOpen) await new Promise<never>(() => {});
-    return artifacts;
+    return { screenshots, accessibility: await accessibility.compare() };
   } catch (err) {
     const message = (err as Error).message || String(err);
     console.error(chalk.red(`visreg engine error: ${message}`));

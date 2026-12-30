@@ -5,20 +5,7 @@
  * License in LICENSE.md.
  */
 
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
-
-const mockChromiumLaunch = jest.fn();
-const mockFirefoxLaunch = jest.fn();
-const mockWebkitLaunch = jest.fn();
 const mockAxeAnalyze = jest.fn();
-
-jest.mock('playwright-core', () => ({
-  chromium: { launch: mockChromiumLaunch },
-  firefox: { launch: mockFirefoxLaunch },
-  webkit: { launch: mockWebkitLaunch },
-}));
 
 jest.mock('@axe-core/playwright', () => jest.fn().mockImplementation(() => {
   const builder: {
@@ -39,47 +26,21 @@ jest.mock('sharp', () => jest.fn(() => ({
   metadata: jest.fn(async () => ({ width: 100, height: 80 })),
 })));
 
-import { executionFixture } from '../../../../pipeline/__tests__/fixtures/execution';
+import type { Page } from 'playwright-core';
 import {
   compareScans,
   projectCompareResultForReport,
-  runAccessibilityCompareStage,
   summarizeFindings,
 } from '../engine';
-import {
-  DEFAULT_ACCESSIBILITY_STAGE_CONFIG,
-  type AccessibilityStageConfig,
-} from '../../../../audit/stages/accessibility/config';
-
-// Launch options carry no defaults — the pipeline builder always supplies
-// them; tests do the same.
-const TEST_STAGE_CONFIG: AccessibilityStageConfig = {
-  ...DEFAULT_ACCESSIBILITY_STAGE_CONFIG,
-  playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
-};
 import { collectFilterOptions, isFindingVisible, primaryCompareTags } from '../report';
-import { scanVisregPageForAccessibility } from '../shared-page';
-import { ArtifactScope } from '../../../../pipeline/artifact-store';
-import { AccessibilityCompareStage } from '../stage';
-import { StageFailureError } from '../../../../stage/stage-failure';
+import { createVisregPageScanner } from '../shared-page';
 import type { AccessibilityCompareFinding, AccessibilitySideScan } from '../types';
 import type { AccessibilityViolation } from '../../../../audit/stages/accessibility/types';
-import { DESKTOP_VIEWPORT, type AbTestDefinition, type Viewport } from 'shaka-shared';
-import type { StageRuntime, TestContext } from '../../../../stage/stage';
-import type { WorkerPool } from '../../../../pipeline/worker-pool';
-import { applyPerTestConfigOverrides } from '../../../../effective-config';
+import { DESKTOP_VIEWPORT } from 'shaka-shared';
+import type { TestContext } from '../../../../stage/stage';
 import { buildAbTestsConfig } from '../../../../config';
 
 describe('accessibility compare classification', () => {
-  it('removes raw and comparison artifacts from self-contained reports', () => {
-    const stage = new AccessibilityCompareStage(TEST_STAGE_CONFIG);
-    expect(stage.selfContainedReportStrip).toEqual({
-      comparisonArtifactHref: true,
-      control: { rawArtifactHref: true },
-      experiment: { rawArtifactHref: true },
-    });
-  });
-
   it('matches a violation across sides when only generated class names differ', () => {
     // Real popmenu case: the same MUI box is `.jss162` on control and
     // `.jss192` on experiment because JSS numbers classes in mount order.
@@ -168,48 +129,6 @@ describe('accessibility compare classification', () => {
     );
 
     expect(findings.map((finding) => finding.status)).toEqual(['new']);
-  });
-
-  it('renders no artifact when the comparison found nothing to report', () => {
-    const stage = new AccessibilityCompareStage(TEST_STAGE_CONFIG);
-    const control = scan('control', []);
-    const experiment = scan('experiment', []);
-    const measurement = {
-      control,
-      experiment,
-      effectiveConfig: { tags: ['wcag2aa'], disableRules: [], includeRules: null },
-      failOnViolation: true,
-      findings: [],
-      summary: summarizeFindings([], control, experiment),
-    };
-
-    // An empty element here would render as a blank section inside an
-    // otherwise empty card; null lets the report drop both.
-    expect(stage.renderArtifacts([{ measurement, ...executionFixture() }])).toBeNull();
-    expect(stage.renderArtifacts([{
-      measurement: { ...measurement, findings: [compareFinding({ ruleId: 'button-name', tags: [] })] },
-      ...executionFixture(),
-
-    }])).not.toBeNull();
-  });
-
-  it('applies to every test visreg runs', () => {
-    const stage = new AccessibilityCompareStage(TEST_STAGE_CONFIG);
-
-    expect(stage.applies({
-      name: 'Any test',
-      startingPath: '/',
-      file: null,
-      line: null,
-      testTypes: null,
-      testFn: async () => {},
-    }, {
-      label: 'desktop',
-      width: 1280,
-      height: 800,
-      formFactor: 'desktop',
-      deviceScaleFactor: 1,
-    })).toBe(true);
   });
 
   it('classifies new, fixed, unchanged, and changed findings by rule and target', () => {
@@ -327,216 +246,60 @@ describe('accessibility compare classification', () => {
   });
 });
 
-describe('accessibility compare engine', () => {
-  const originalRealChrome = process.env.SHAKAPERF_REAL_CHROME;
+describe('accessibility scan on the visreg page', () => {
+  const ok = { url: 'http://localhost/scan', violations: [] };
+  const missingLabel = {
+    url: 'http://localhost/scan',
+    violations: [{
+      id: 'label', impact: 'critical', help: '', helpUrl: '', tags: [],
+      nodes: [{ target: ['input'], html: '<input>', failureSummary: '' }],
+    }],
+  };
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    delete process.env.SHAKAPERF_REAL_CHROME;
-    mockAxeAnalyze.mockResolvedValue({
-      url: 'http://localhost/scan',
-      violations: [],
-    });
+  beforeEach(() => mockAxeAnalyze.mockReset().mockResolvedValue(ok));
+
+  it('compares the scans of both pages', async () => {
+    mockAxeAnalyze.mockResolvedValueOnce(ok).mockResolvedValueOnce(missingLabel);
+    const scanner = createVisregPageScanner(fakeContext());
+    await scanner.inspectPage(fakePage(), true);
+    await scanner.inspectPage(fakePage(), false);
+
+    const result = await scanner.compare();
+
+    expect(result.findings).toMatchObject([{ status: 'new', ruleId: 'label' }]);
+    expect(result.control.screenshot?.imageHref).toBe('checkout-desktop/artifacts/control-accessibility-screenshot.png');
   });
 
-  afterEach(() => {
-    if (originalRealChrome === undefined) delete process.env.SHAKAPERF_REAL_CHROME;
-    else process.env.SHAKAPERF_REAL_CHROME = originalRealChrome;
+  it('keeps the scans of the last visreg attempt', async () => {
+    mockAxeAnalyze.mockResolvedValueOnce(ok).mockResolvedValueOnce(missingLabel);
+    const scanner = createVisregPageScanner(fakeContext());
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await scanner.inspectPage(fakePage(), true);
+      await scanner.inspectPage(fakePage(), false);
+    }
+
+    expect((await scanner.compare()).summary.new).toBe(0);
   });
 
-  it('uses real-Chrome launch options and mobile emulation when enabled', async () => {
-    process.env.SHAKAPERF_REAL_CHROME = '1';
-    const browser = fakeBrowser();
-    mockChromiumLaunch.mockResolvedValue(browser);
+  it('fails visreg when a page cannot be scanned', async () => {
+    mockAxeAnalyze.mockRejectedValue(new Error('page closed'));
+    const scanner = createVisregPageScanner(fakeContext());
 
-    await runAccessibilityCompareStage(
-      fakeContext({ headed: false }, {}, jest.fn(async () => {}), mobileViewport()),
-      fakeWorkerPool(),
-      TEST_STAGE_CONFIG,
-    );
-
-    expect(mockChromiumLaunch).toHaveBeenCalledWith(expect.objectContaining({
-      channel: 'chrome',
-      headless: false,
-      args: expect.arrayContaining(['--disable-blink-features=AutomationControlled']),
-    }));
-    expect(browser.newContext).toHaveBeenCalledWith(expect.objectContaining({
-      hasTouch: true,
-      userAgent: expect.stringContaining('Mobile'),
-    }));
+    await expect(scanner.inspectPage(fakePage(), true)).rejects.toThrow('page closed');
+    await expect(scanner.compare()).rejects.toThrow('without an accessibility scan');
   });
 
   it('marks bot-blocked sides and suppresses accessibility deltas', async () => {
-    const browser = fakeBrowser({
-      probeBySide: {
-        control: { title: 'Real page', html: '<main>ok</main>' },
-        experiment: { title: 'Just a moment...', html: '<main>__cf_chl challenge-platform</main>' },
-      },
-    });
-    mockChromiumLaunch.mockResolvedValue(browser);
-    mockAxeAnalyze.mockResolvedValue({
-      url: 'http://localhost/scan',
-      violations: [{
-        id: 'button-name',
-        impact: 'critical',
-        help: 'Buttons need text',
-        helpUrl: '',
-        tags: ['wcag2a'],
-        nodes: [{
-          target: ['button'],
-          html: '<button></button>',
-          failureSummary: 'Fix any of the following',
-        }],
-      }],
-    });
+    mockAxeAnalyze.mockResolvedValue(missingLabel);
+    const scanner = createVisregPageScanner(fakeContext());
+    await scanner.inspectPage(fakePage(), true);
+    await scanner.inspectPage(fakePage({ title: 'Just a moment...', html: '<main>__cf_chl challenge-platform</main>' }), false);
 
-    const result = await runAccessibilityCompareStage(
-      fakeContext({}),
-      fakeWorkerPool(),
-      TEST_STAGE_CONFIG,
-    );
+    const result = await scanner.compare();
 
     expect(result.experiment.blocked).toBe(true);
     expect(result.summary.blocked).toBe(1);
     expect(result.findings).toEqual([]);
-  });
-
-  it('fails the unit with the failing side\'s screenshot attached, like other stages', async () => {
-    const browser = fakeBrowser({ failNavigationFor: 'experiment' });
-    mockChromiumLaunch.mockResolvedValue(browser);
-    mockAxeAnalyze.mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
-
-    const run = runAccessibilityCompareStage(fakeContext({}), fakeWorkerPool(), TEST_STAGE_CONFIG);
-
-    await expect(run).rejects.toBeInstanceOf(StageFailureError);
-    await expect(run).rejects.toMatchObject({
-      // The side runs under its own log-prefix column, so the failure names it.
-      message: expect.stringContaining('experiment'),
-      failureArtifacts: {
-        media: 'checkout-desktop/artifacts/experiment-accessibility-failure-screenshot.png',
-      },
-    });
-    await expect(run).rejects.toMatchObject({ cause: { message: 'net::ERR_CONNECTION_REFUSED' } });
-  });
-
-  it('keeps completed scans with persisted screenshot paths', async () => {
-    const browser = fakeBrowser();
-    mockChromiumLaunch.mockResolvedValue(browser);
-    const result = await runAccessibilityCompareStage(
-      fakeContext({}),
-      fakeWorkerPool(),
-      TEST_STAGE_CONFIG,
-    );
-
-    expect(result.control.screenshot).toEqual({
-      width: 100,
-      height: 80,
-      imageHref: 'checkout-desktop/artifacts/control-accessibility-screenshot.png',
-    });
-  });
-});
-
-describe('accessibility scan on the visreg page', () => {
-  let root: string;
-  beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-a11y-'));
-    mockChromiumLaunch.mockReset();
-    mockAxeAnalyze.mockReset();
-  });
-  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
-
-  function sharedContext(selectedStages: string[]): TestContext {
-    const artifacts = new ArtifactScope(root, root);
-    return {
-      ...fakeContext({ selectedStages }),
-      artifacts,
-      priorStageArtifactScope: () => artifacts,
-    };
-  }
-
-  async function visregPages() {
-    const browser = fakeBrowser();
-    for (let i = 0; i < 2; i += 1) {
-      const context = await browser.newContext();
-      await context.newPage();
-      await context.newPage();
-    }
-    return browser.pages as Record<'control' | 'experiment', never>;
-  }
-
-  it('is reused by the accessibility stage without launching a browser', async () => {
-    mockAxeAnalyze.mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
-    const ctx = sharedContext(['visreg', 'accessibility']);
-    const inspect = scanVisregPageForAccessibility(ctx)!;
-    const pages = await visregPages();
-    await Promise.all([inspect(pages.control, true), inspect(pages.experiment, false)]);
-
-    const result = await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
-
-    expect(result.control.rawArtifactHref).toBe('control-accessibility-report.json');
-    expect(mockChromiumLaunch).not.toHaveBeenCalled();
-  });
-
-  it('leaves the accessibility stage to load its own page when one side fails to scan', async () => {
-    mockAxeAnalyze
-      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
-      .mockRejectedValueOnce(new Error('page closed'))
-      .mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
-    mockChromiumLaunch.mockResolvedValue(fakeBrowser());
-    const ctx = sharedContext(['visreg', 'accessibility']);
-    const inspect = scanVisregPageForAccessibility(ctx)!;
-    const pages = await visregPages();
-    await inspect(pages.control, true);
-    await expect(inspect(pages.experiment, false)).resolves.toBeUndefined();
-
-    await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
-
-    expect(mockChromiumLaunch).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the scans of the last visreg attempt', async () => {
-    const rejected = [{ id: 'label', impact: 'critical', help: '', helpUrl: '', tags: [], nodes: [{ target: ['input'], html: '<input>', failureSummary: '' }] }];
-    mockAxeAnalyze
-      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
-      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: rejected })
-      .mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
-    const ctx = sharedContext(['visreg', 'accessibility']);
-    const inspect = scanVisregPageForAccessibility(ctx)!;
-    const pages = await visregPages();
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      await inspect(pages.control, true);
-      await inspect(pages.experiment, false);
-    }
-
-    const result = await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
-
-    expect(result.summary.new).toBe(0);
-    expect(mockChromiumLaunch).not.toHaveBeenCalled();
-  });
-
-  it('never pairs scans of two attempts', async () => {
-    mockAxeAnalyze
-      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
-      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
-      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
-      .mockRejectedValueOnce(new Error('page closed'))
-      .mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
-    mockChromiumLaunch.mockResolvedValue(fakeBrowser());
-    const ctx = sharedContext(['visreg', 'accessibility']);
-    const inspect = scanVisregPageForAccessibility(ctx)!;
-    const pages = await visregPages();
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      await inspect(pages.control, true);
-      await inspect(pages.experiment, false);
-    }
-
-    await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
-
-    expect(mockChromiumLaunch).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not happen when the accessibility stage is not selected', () => {
-    expect(scanVisregPageForAccessibility(sharedContext(['visreg']))).toBeUndefined();
   });
 });
 
@@ -614,121 +377,25 @@ function compareFinding({
   };
 }
 
-function fakeWorkerPool(): WorkerPool {
-  const workerState = { workerIndex: 0 };
+function fakePage(probe = { title: 'Real page', html: '<main>ok</main>' }): Page {
   return {
-    submit: jest.fn((run) => run(workerState)),
-    getWorkerState: jest.fn((state) => state),
-  } as unknown as WorkerPool;
+    evaluate: async (_fn: unknown, arg?: unknown) => (
+      Array.isArray(arg) ? arg.map(() => ({ x: 1, y: 2, width: 3, height: 4 })) : probe
+    ),
+    screenshot: async () => Buffer.from('png'),
+  } as unknown as Page;
 }
 
-function fakeContext(
-  runtime: Partial<StageRuntime>,
-  perTest: Partial<AbTestDefinition> = {},
-  testFn = jest.fn(async () => {}),
-  viewport = DESKTOP_VIEWPORT,
-): TestContext {
-  const test = {
-    file: '/tmp/product.abtest.ts',
-    line: 1,
-    name: 'Checkout',
-    startingPath: '/checkout',
-    testTypes: ['accessibility'],
-    experimentPathOverride: undefined,
-    ...perTest,
-    testFn,
-  } as AbTestDefinition;
+function fakeContext(): TestContext {
   return {
-    test,
-    viewport,
+    test: { name: 'Checkout' },
+    viewport: DESKTOP_VIEWPORT,
     controlURL: 'http://localhost:3030/control',
     experimentURL: 'http://localhost:3031/experiment',
-    testAndViewportId: 'checkout-desktop',
     artifacts: {
-      dir: '/tmp/shaka-test/checkout-desktop/artifacts',
-      writeJson: jest.fn(async (name: string) => `checkout-desktop/artifacts/${name}`),
-      writeFile: jest.fn(async (name: string) => `checkout-desktop/artifacts/${name}`),
+      writeJson: async (name: string) => `checkout-desktop/artifacts/${name}`,
+      writeFile: async (name: string) => `checkout-desktop/artifacts/${name}`,
     },
-    logger: {
-      log: jest.fn(),
-      flush: jest.fn(() => ''),
-    },
-    runtime: {
-      ...runtime,
-      resultsRoot: runtime.resultsRoot ?? '/tmp/shaka-test',
-    },
-    readPriorResult: jest.fn(),
-    raceCancellation: jest.fn(),
-    config: applyPerTestConfigOverrides(
-      buildAbTestsConfig({ shared: { controlURL: 'http://localhost:3030', experimentURL: 'http://localhost:3030', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] } } }),
-      test,
-    ),
+    config: buildAbTestsConfig({ shared: { controlURL: 'http://localhost:3030', experimentURL: 'http://localhost:3031', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] } } }),
   } as unknown as TestContext;
-}
-
-function mobileViewport(): Viewport {
-  return {
-    ...DESKTOP_VIEWPORT,
-    label: 'phone',
-    width: 390,
-    height: 844,
-    formFactor: 'mobile',
-  };
-}
-
-function fakeBrowser(options: {
-  probeBySide?: Partial<Record<AccessibilitySideScan['side'], { title: string; html: string }>>;
-  failNavigationFor?: AccessibilitySideScan['side'];
-} = {}) {
-  let contextIndex = 0;
-  const sides: AccessibilitySideScan['side'][] = ['control', 'experiment'];
-  const pages: Record<string, unknown> = {};
-  const browser = {
-    version: jest.fn(() => '150.0.0.0'),
-    newContext: jest.fn(async () => {
-      const side = sides[contextIndex++] ?? 'experiment';
-      const probe = options.probeBySide?.[side] ?? { title: 'Real page', html: '<main>ok</main>' };
-      const page = {
-        setDefaultTimeout: jest.fn(),
-        setDefaultNavigationTimeout: jest.fn(),
-        goto: jest.fn(async () => {
-          if (options.failNavigationFor === side) throw new Error('net::ERR_CONNECTION_REFUSED');
-        }),
-        waitForTimeout: jest.fn(async () => {}),
-        evaluate: jest.fn(async (_fn: unknown, arg?: unknown) => {
-          if (Array.isArray(arg)) {
-            return arg.map(() => ({ x: 1, y: 2, width: 3, height: 4 }));
-          }
-          return probe;
-        }),
-        screenshot: jest.fn(async () => Buffer.from('png')),
-      };
-      pages[side] = page;
-      const resetPage = {
-        close: jest.fn(async () => {}),
-      };
-      const cdpSession = {
-        send: jest.fn(async () => {}),
-        detach: jest.fn(async () => {}),
-      };
-      return {
-        on: jest.fn(),
-        once: jest.fn(),
-        off: jest.fn(),
-        // clearBrowserData creates a throwaway page before the real one now
-        // (pre-nav setup runs before the page is created), so the first newPage
-        // is the reset page and the real page comes after.
-        newPage: jest.fn()
-          .mockResolvedValueOnce(resetPage)
-          .mockResolvedValue(page),
-        newCDPSession: jest.fn(async () => cdpSession),
-        clearCookies: jest.fn(async () => {}),
-        addInitScript: jest.fn(async () => {}),
-        close: jest.fn(async () => {}),
-      };
-    }),
-    close: jest.fn(async () => {}),
-    pages,
-  };
-  return browser;
 }

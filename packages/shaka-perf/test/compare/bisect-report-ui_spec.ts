@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult } from '../../src/compare/__tests__/fixtures/visreg-result';
 import { stageIds } from '../../src/stage/stage-ids';
 import { executionFixture } from '../../src/pipeline/__tests__/fixtures/execution';
 import fs from 'node:fs';
@@ -456,7 +457,7 @@ function reportTest(
         ...executionFixture(),
         kind: 'ok' as const,
         stage,
-        measurement: [{
+        measurement: visregResult([{
           selector: '#hero',
           controlImage: inlineImage('#111111'),
           experimentImage: inlineImage('#eeeeee'),
@@ -466,7 +467,7 @@ function reportTest(
           threshold: 0.1,
           diffBbox: null,
           savedByRetries: false,
-        }],
+        }]),
 
       })
       : ({

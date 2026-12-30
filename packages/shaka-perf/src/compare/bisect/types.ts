@@ -7,16 +7,17 @@
 
 export type BisectCategory = 'visreg' | 'perf' | 'accessibility';
 
+type CompareCategory = 'visreg' | 'perf';
+
 /** The `--categories` name that measures each kind of regression. */
 export const COMPARE_CATEGORY_FOR_BISECT = {
   visreg: 'visreg',
   perf: 'perf',
   accessibility: 'visreg',
-} as const satisfies Record<BisectCategory, string>;
+} as const satisfies Record<BisectCategory, CompareCategory>;
 
-/** The kind of regression a compare stage measures. */
-export function bisectCategoryForStage(stage: { name: string; category: string }): string {
-  return stage.name in COMPARE_CATEGORY_FOR_BISECT ? stage.name : stage.category;
+export function compareCategoriesForBisect(categories: Iterable<BisectCategory>): CompareCategory[] {
+  return [...new Set([...categories].map((category) => COMPARE_CATEGORY_FOR_BISECT[category]))];
 }
 
 export type BisectRepairKind = 'test-harness' | 'build' | 'data' | 'other';

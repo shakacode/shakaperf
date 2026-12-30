@@ -23,6 +23,7 @@ const OLD = '2026-10-01T00:00:00.000Z';
 const LATEST = '2026-10-02T00:00:00.000Z';
 
 function fixture(pipelineName: string, reportMode: 'full' | 'self-contained'): ReportData {
+  const stage = pipelineName === 'audit' ? stageIds.accessibility : stageIds.perf;
   const card = (id: string, runId: string, mixed = false): TestResult => ({
     id, name: id, filePath: 'suite.abtest.ts', startingPath: '/',
     controlUrl: 'http://control.test', experimentUrl: 'http://experiment.test',
@@ -33,7 +34,7 @@ function fixture(pipelineName: string, reportMode: 'full' | 'self-contained'): R
       {
         ...executionFixture({ runId }),
         kind: 'error',
-        stage: stageIds.accessibility,
+        stage,
         error: { message: 'Saved result' },
       },
       ...(id === 'Older'
@@ -41,10 +42,10 @@ function fixture(pipelineName: string, reportMode: 'full' | 'self-contained'): R
             {
               ...executionFixture({ viewport: PHONE_VIEWPORT, runId: '2026-09-30T00:00:00.000Z' }),
               kind: 'error' as const,
-              stage: stageIds.accessibility,
+              stage,
 
         error: { message: 'Another old run' } }] : []),
-      ...(mixed ? [{ ...executionFixture({ viewport: PHONE_VIEWPORT, runId: OLD }), kind: 'error' as const, stage: stageIds.accessibility,
+      ...(mixed ? [{ ...executionFixture({ viewport: PHONE_VIEWPORT, runId: OLD }), kind: 'error' as const, stage,
          error: { message: 'Older phone result' } },
         { ...executionFixture({ runId: OLD }), kind: 'error' as const, stage: pipelineName === 'audit' ? stageIds.audit : stageIds.visreg,
             error: { message: 'Older stage result' } }] : []),
@@ -196,7 +197,7 @@ describe('latest measurement run visibility', () => {
 
       await page.locator('input[type=search]').fill('Mixed');
       await page.getByRole('button', { name: 'passed · 1', exact: true }).click();
-      const section = () => card.getByRole('button', { name: 'Accessibility visibility for all tests' });
+      const section = () => card.getByRole('button', { name: `${pipeline === 'audit' ? 'Accessibility' : 'Performance'} visibility for all tests` });
       await section().click();
       for (const checked of [true, false]) {
         await toggle.setChecked(checked);
@@ -204,10 +205,10 @@ describe('latest measurement run visibility', () => {
         expect(await page.locator('input[type=search]').inputValue()).toBe('Mixed');
         expect(await page.getByRole('button', { name: checked ? 'passed · 2' : 'passed · 1', exact: true }).getAttribute('data-active')).toBe(checked ? 'false' : 'true');
         expect(await section().getAttribute('aria-expanded')).toBe('false');
-        expect(await card.locator('[data-report-section="accessibility"] > .report-section__body').isHidden()).toBe(true);
+        expect(await card.locator(`[data-report-section="${pipeline === 'audit' ? 'accessibility' : 'perf'}"] > .report-section__body`).isHidden()).toBe(true);
       }
       await section().click();
-      expect(await card.locator('[data-report-section="accessibility"]').getByRole('alert').isVisible()).toBe(true);
+      expect(await card.locator(`[data-report-section="${pipeline === 'audit' ? 'accessibility' : 'perf'}"]`).getByRole('alert').isVisible()).toBe(true);
     } finally {
       await page.close();
     }
@@ -233,8 +234,8 @@ describe('latest measurement run visibility', () => {
       expect(await page.locator('.pill').allTextContents()).not.toEqual(expect.arrayContaining([expect.stringContaining('latest run')]));
       expect(await mixed.locator('.slot-error__label .old-run-chip').allTextContents()).toEqual(['old run', 'old run']);
       expect(await mixed.locator('.slot-error__label').allTextContents()).toEqual([
-        'Error during \"accessibility\" · desktop:',
-        'Error during \"accessibility\" · phone:old run',
+        `Error during \"${pipeline === 'audit' ? 'accessibility' : 'perf'}\" · desktop:`,
+        `Error during \"${pipeline === 'audit' ? 'accessibility' : 'perf'}\" · phone:old run`,
         `Error during \"${pipeline === 'audit' ? 'audit' : 'visreg'}\" · desktop:old run`,
       ]);
       const toggle = page.getByRole('checkbox', { name: 'Show old runs', exact: true });
@@ -246,7 +247,7 @@ describe('latest measurement run visibility', () => {
       await toggle.uncheck();
       expect((await names()).sort()).toEqual(['Current', 'Mixed']);
 
-      await page.getByRole('button', { name: 'Accessibility visibility for all tests' }).first().click();
+      await page.getByRole('button', { name: `${pipeline === 'audit' ? 'Accessibility' : 'Performance'} visibility for all tests` }).first().click();
       await page.locator('input[type=search]').fill('Older');
       await toggle.check();
       await page.getByRole('button', { name: 'broken · 1', exact: true }).click();
@@ -256,7 +257,7 @@ describe('latest measurement run visibility', () => {
       expect(await names()).toEqual(['Older']);
       expect(await page.locator('input[type=search]').inputValue()).toBe('Older');
       expect(await page.getByRole('button', { name: 'broken · 1', exact: true }).getAttribute('data-active')).toBe('true');
-      const section = page.getByRole('button', { name: 'Accessibility visibility for all tests' });
+      const section = page.getByRole('button', { name: `${pipeline === 'audit' ? 'Accessibility' : 'Performance'} visibility for all tests` });
       expect(await section.getAttribute('aria-expanded')).toBe('false');
       expect(await older.getByRole('alert').count()).toBe(0);
       await toggle.uncheck();

@@ -608,7 +608,6 @@ async function runConfiguredPipelineWithSelection(
 
   const stageRuntime: StageRuntime = {
     resultsRoot,
-    selectedStages: executableStages.map((stage) => stage.name),
     debugShowAllFrames: runtime.debugShowAllFrames ?? false,
     headed: runtime.headed ?? false,
     keepBrowserOpen: runtime.keepBrowserOpen ?? false,

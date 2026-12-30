@@ -21,31 +21,21 @@ import {
   type PerfResult,
   type PerfWarmupResult,
 } from './stages/perf';
-import {
-  AccessibilityCompareStage,
-  type AccessibilityCompareResult,
-  type AccessibilityCompareSummary,
-} from './stages/accessibility';
+import type { AccessibilityCompareSummary } from './stages/accessibility';
 import { PerfEngineStage } from './stages/perf/stage';
 import { createVisregStage, type VisregResult, type VisregArtifact } from './stages/visreg';
-import type { AccessibilityStageConfig } from '../audit/stages/accessibility';
 import { comparePipelineReport } from './pipeline-report';
 import type { AbTestsConfig } from '../config';
-// From the type-only-imports leaf module, NOT '../config': this file is part
-// of the report-shell browser bundle, and a value import of config.ts would
-// pull the zod schemas and their node-side imports into the bundle.
-import { resolvePlaywrightOptions } from '../playwright-options';
 import { pairedBenchmarkParallelism } from './stages/shared/runtime';
 
 export const comparePipelineMetadata = {
-  description: 'Run visreg + perf + accessibility stages side-by-side and produce a unified A/B report.',
+  description: 'Run visreg (screenshots and accessibility) + perf stages side-by-side and produce a unified A/B report.',
   categories: ['visreg', 'perf'],
   stages: [
     stageIds.visreg,
     stageIds.perfWarmup,
     stageIds.perf,
     stageIds.perfLowNoise,
-    stageIds.accessibility,
   ],
 } as const;
 
@@ -73,7 +63,6 @@ export interface ComparePipelineConfig {
   readonly perfSamplingMode: 'sequential' | 'simultaneous';
   readonly perfLighthouseConfig?: PerfLighthouseConfig;
   readonly perfPlotTitle?: string;
-  readonly accessibility: AccessibilityStageConfig;
 }
 
 export function comparePipelineConfigFromAbTests(
@@ -97,16 +86,11 @@ export function comparePipelineConfigFromAbTests(
     perfSamplingMode: config.perf.samplingMode,
     perfLighthouseConfig: config.perf.lighthouseConfig,
     perfPlotTitle: config.perf.plotTitle,
-    accessibility: {
-      ...config.accessibility,
-      playwrightOptions: resolvePlaywrightOptions(config, 'visreg'),
-    },
   };
 }
 
 type CompareStageResults = {
   [stageIds.visreg]: VisregResult;
-  [stageIds.accessibility]: AccessibilityCompareResult;
   [stageIds.perfWarmup]: PerfWarmupResult;
   [stageIds.perf]: PerfResult;
   [stageIds.perfLowNoise]: PerfLowNoiseResult;
@@ -199,16 +183,12 @@ export function createComparePipeline(input: ComparePipelineConfig) {
     }));
     pipeline.waitForAllTasksFinishAndDispose(singleThreadedWorkerPool);
 
-    const accessibilityWorkerPool = pipeline.registerWorkerPool(input.parallelism);
-    pipeline.runStage(accessibilityWorkerPool, new AccessibilityCompareStage(input.accessibility));
-    pipeline.waitForAllTasksFinishAndDispose(accessibilityWorkerPool);
-
     pipeline.buildChips<CompareStageResults>({
       chipsForAllTests(perTest) {
         const out = new Map<AbTestDefinition, readonly ChipDescriptor[]>();
         for (const { test, results } of perTest) {
           const chips: ChipDescriptor[] = [];
-          chips.push(...accessibilityChips(results[stageIds.accessibility] ?? []));
+          chips.push(...accessibilityChips(results[stageIds.visreg]));
           const regressedMetrics = collectPerfMetrics('regressedMetrics', results[stageIds.perf], results[stageIds.perfLowNoise]);
           if (regressedMetrics.length > 0) {
             chips.push({
@@ -293,7 +273,7 @@ export function createComparePipeline(input: ComparePipelineConfig) {
             higherIsWorse: true,
             color: metric.direction === 'regression' ? 'red' : 'blue',
           }));
-          sorts.push(...accessibilitySorts(results[stageIds.accessibility] ?? []));
+          sorts.push(...accessibilitySorts(results[stageIds.visreg]));
           if (sorts.length > 0) out.set(test, sorts);
         }
         return out;
@@ -330,9 +310,8 @@ function lowNoisePerfSummary(measurement: PerfLowNoiseResult): JsonValue {
 }
 
 type PerfChipResult = PerfResult | PerfLowNoiseResult;
-type AccessibilityChipResult = AccessibilityCompareResult;
 
-function accessibilityChips(entries: ChipStageResults<AccessibilityChipResult>): ChipDescriptor[] {
+function accessibilityChips(entries: ChipStageResults<VisregResult>): ChipDescriptor[] {
   const summary = combineAccessibilitySummaries(entries);
   const chips: ChipDescriptor[] = [];
   if (summary.blocked > 0) {
@@ -345,7 +324,7 @@ function accessibilityChips(entries: ChipStageResults<AccessibilityChipResult>):
     });
   }
   if (summary.new > 0) {
-    const failOnViolation = entries.some((entry) => entry.measurement.failOnViolation);
+    const failOnViolation = entries.some((entry) => entry.measurement.accessibility.failOnViolation);
     chips.push({
       tag: failOnViolation ? 'accessibility regression' : 'accessibility finding',
       text: `accessibility: ${summary.new} new in experiment`,
@@ -375,7 +354,7 @@ function accessibilityChips(entries: ChipStageResults<AccessibilityChipResult>):
   return chips;
 }
 
-function accessibilitySorts(entries: ChipStageResults<AccessibilityChipResult>): SortDescriptor[] {
+function accessibilitySorts(entries: ChipStageResults<VisregResult>): SortDescriptor[] {
   const summary = combineAccessibilitySummaries(entries);
   const sorts: SortDescriptor[] = [];
   const seriousNew = (summary.newByImpact.critical ?? 0) + (summary.newByImpact.serious ?? 0);
@@ -423,7 +402,7 @@ function accessibilitySorts(entries: ChipStageResults<AccessibilityChipResult>):
 }
 
 function combineAccessibilitySummaries(
-  entries: ChipStageResults<AccessibilityChipResult>,
+  entries: ChipStageResults<VisregResult>,
 ): AccessibilityCompareSummary {
   const out: AccessibilityCompareSummary = {
     new: 0,
@@ -436,7 +415,7 @@ function combineAccessibilitySummaries(
     changedByImpact: {},
   };
   for (const entry of entries) {
-    const summary = entry.measurement.summary;
+    const summary = entry.measurement.accessibility.summary;
     out.new += summary.new;
     out.fixed += summary.fixed;
     out.changed += summary.changed;
@@ -484,11 +463,11 @@ function comparisonUsage(
   entries: ChipStageResults<VisregResult>,
   include: (artifact: VisregArtifact) => boolean,
 ) {
-  return entries.flatMap(({ measurement, outcome: { executionDetails: { viewport } } }) => measurement
+  return entries.flatMap(({ measurement, outcome: { executionDetails: { viewport } } }) => measurement.screenshots
     .filter(include)
     .map((artifact) => ({
       stage: 'Visual comparison',
-      viewport: measurement.length > 1 ? `${viewport.label} · ${artifact.selector}` : viewport.label,
+      viewport: measurement.screenshots.length > 1 ? `${viewport.label} · ${artifact.selector}` : viewport.label,
       count: artifact.visualComparisonCount,
       limit: artifact.visualComparisonLimit,
     })));

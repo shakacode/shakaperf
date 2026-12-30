@@ -125,12 +125,12 @@ function expectSelection(
 }
 
 describe('bisect report selection', () => {
-  it('tells visual and accessibility regressions apart though visreg owns both stages', () => {
+  it('shows visreg for both visual and accessibility regressions', () => {
     const reportStages = pipelineStagesForReport('compare', comparePipelineConfig());
     const visible = new Set(reportStages.map((stage) => stage.name));
 
     expect([...stageNamesForCategories(reportStages, visible, new Set(['accessibility'] as const))])
-      .toEqual([stageIds.accessibility]);
+      .toEqual([stageIds.visreg]);
     expect([...stageNamesForCategories(reportStages, visible, new Set(['visreg'] as const))])
       .toEqual([stageIds.visreg]);
   });

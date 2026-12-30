@@ -8,6 +8,7 @@
 import { visualComparisonFields } from '../metadata';
 import { createVisregStage, type VisregArtifact } from '../../visreg';
 import { runVisregUnit } from '../run';
+import { visregResult } from '../../../__tests__/fixtures/visreg-result';
 import { WorkerPool } from '../../../../pipeline/worker-pool';
 import type { TestContext } from '../../../../stage/stage';
 
@@ -22,7 +23,7 @@ it('shares measurement retry state across worker attempts', async () => {
   const pool = new WorkerPool(1, { limits: { timeoutMs: 0, retries: 1, retryDelay: 0 } });
   jest.mocked(runVisregUnit)
     .mockRejectedValueOnce(new Error('temporary page error'))
-    .mockResolvedValueOnce([]);
+    .mockResolvedValueOnce(visregResult([]));
   try {
     await createVisregStage({} as never).run(ctx, pool);
     const calls = jest.mocked(runVisregUnit).mock.calls;
@@ -34,9 +35,15 @@ it('shares measurement retry state across worker attempts', async () => {
 });
 
 describe('visreg self-contained artifact dictionary', () => {
-  it('does not strip any rendered image fields', () => {
+  it('strips only the raw accessibility reports', () => {
     const stage = createVisregStage({} as never);
-    expect(stage.selfContainedReportStrip).toEqual({});
+    expect(stage.selfContainedReportStrip).toEqual({
+      accessibility: {
+        comparisonArtifactHref: true,
+        control: { rawArtifactHref: true },
+        experiment: { rawArtifactHref: true },
+      },
+    });
   });
 });
 
@@ -65,12 +72,12 @@ it('returns raw artifacts and saves only run-wide metadata', async () => {
     savedByRetries: false, visualComparisonCount: 1, visualComparisonLimit: 3,
   };
   const second = { ...first, selector: '#features', visualComparisonCount: 2, savedByRetries: true };
-  jest.mocked(runVisregUnit).mockResolvedValueOnce([first, second]);
+  jest.mocked(runVisregUnit).mockResolvedValueOnce(visregResult([first, second]));
   const pool = new WorkerPool(1, { limits: { timeoutMs: 0, retries: 0, retryDelay: 0 } });
   try {
     const { measurement, metadata } = await createVisregStage({} as never).run(ctx, pool);
     expect(metadata).toEqual({ viewport: 'desktop 1000 × 800' });
-    expect(measurement).toEqual([first, second]);
+    expect(measurement).toEqual(visregResult([first, second]));
   } finally {
     await pool.dispose();
   }

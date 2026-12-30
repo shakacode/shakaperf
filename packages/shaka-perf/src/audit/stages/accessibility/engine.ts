@@ -95,7 +95,6 @@ async function scanViewport(
     const result = await scanAccessibilityPage(ctx, browser, effective, config, {
       url: ctx.experimentURL,
       isControl: false,
-      testType: 'accessibility',
       screenshotFilename: ACCESSIBILITY_SCREENSHOT_FILENAME,
       captureFailure: async ({ page }) => ({
         media: await captureAccessibilityFailureMedia(ctx, page, 'accessibility-failure-screenshot.png'),

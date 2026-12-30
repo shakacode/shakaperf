@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult } from '../../src/compare/__tests__/fixtures/visreg-result';
 import { stageIds } from '../../src/stage/stage-ids';
 import { executionFixture } from '../../src/pipeline/__tests__/fixtures/execution';
 import { createServer, type Server } from 'node:http';
@@ -17,13 +18,6 @@ jest.setTimeout(60_000);
 // A clean accessibility React element renders null, while another viewport of
 // the same category has an error. Its restore control must outlive both bodies.
 function reportData(mode: 'full' | 'self-contained'): ReportData {
-  const cleanAccessibility = {
-    control: { side: 'control', url: 'http://control.test', violations: [] },
-    experiment: { side: 'experiment', url: 'http://experiment.test', violations: [] },
-    effectiveConfig: { tags: ['wcag2a'], disableRules: [], includeRules: null },
-    failOnViolation: false, findings: [],
-    summary: { new: 0, fixed: 0, changed: 0, unchanged: 0, blocked: 0, newByImpact: {}, fixedByImpact: {}, changedByImpact: {} },
-  };
   return {
     meta: {
       title: 'Compare', pipelineName: 'compare', generatedAt: '2026-11-03T10:00:00Z',
@@ -37,13 +31,12 @@ function reportData(mode: 'full' | 'self-contained'): ReportData {
        chips: [], sorts: [], durationMs: 1000, measuredAt: 1, runId: 'run-1',
       viewportArtifactPaths: [],
       outcomes: [
-        { ...executionFixture(), kind: 'ok', stage: stageIds.visreg,  measurement: [] },
+        { ...executionFixture(), kind: 'ok', stage: stageIds.visreg,  measurement: visregResult([], { summary: { new: 0, fixed: 0, changed: 0, unchanged: 0, blocked: 1, newByImpact: {}, fixedByImpact: {}, changedByImpact: {} } }) },
+        { ...executionFixture({ viewport: PHONE_VIEWPORT }), kind: 'error', stage: stageIds.visreg,  error: { message: 'Intentional phone failure' } },
         ...[DESKTOP_VIEWPORT, PHONE_VIEWPORT].map((viewport) => ({
           ...executionFixture({ viewport }),
           kind: 'ok' as const, stage: stageIds.perf,  measurement: { metrics: [] },
         })),
-        { ...executionFixture(), kind: 'ok', stage: stageIds.accessibility,  measurement: cleanAccessibility },
-        { ...executionFixture({ viewport: PHONE_VIEWPORT }), kind: 'error', stage: stageIds.accessibility,  error: { message: 'Intentional phone failure' } },
       ],
     })),
   };
@@ -83,7 +76,7 @@ describe.each(['full', 'self-contained'] as const)('%s section disclosures', (mo
     expect(await visual.last().getAttribute('aria-expanded')).toBe('false');
     await visual.first().press('Enter');
     expect(await visual.last().getAttribute('aria-expanded')).toBe('true');
-    for (const key of ['visreg', 'perf:viewport:desktop', 'perf:viewport:phone', 'accessibility']) {
+    for (const key of ['perf:viewport:desktop', 'perf:viewport:phone', 'visreg:accessibility', 'visreg']) {
       const sections = page.locator(`[data-report-section="${key}"]`);
       expect(await sections.count()).toBe(2);
       await sections.first().locator(':scope > .report-section__head button').click();
@@ -99,6 +92,7 @@ describe.each(['full', 'self-contained'] as const)('%s section disclosures', (mo
     await page.getByRole('searchbox').fill('Product');
     await page.waitForFunction(() => document.querySelectorAll('.card').length === 1);
     expect(await page.locator('.card').count()).toBe(1);
+    await visual.click();
     const a11y = page.getByRole('button', { name: /Accessibility visibility for all tests/i });
     expect(await a11y.getAttribute('aria-expanded')).toBe('false');
     await a11y.click();

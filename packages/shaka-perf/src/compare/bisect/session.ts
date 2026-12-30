@@ -102,7 +102,7 @@ import {
   verifyPersistedRepairArtifacts,
   type PreparedBisectRepairArtifact,
 } from './repair-artifacts';
-import { COMPARE_CATEGORY_FOR_BISECT, type BisectRepair } from './types';
+import { COMPARE_CATEGORY_FOR_BISECT, compareCategoriesForBisect, type BisectRepair } from './types';
 import { installCommitRun } from './commit-run-state';
 import {
   ConfiguredBisectRepairRuntime,
@@ -1456,7 +1456,7 @@ function printBisectSummary(
   if (hasUninvestigatedMerge) {
     console.log(
       `shaka-perf bisect --categories ` +
-      `${unique(session.compatibility.effective.categories.map((category) => COMPARE_CATEGORY_FOR_BISECT[category])).join(',')} ` +
+      `${compareCategoriesForBisect(session.compatibility.effective.categories).join(',')} ` +
       '--resume --investigate-merges',
     );
   }

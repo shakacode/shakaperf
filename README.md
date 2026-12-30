@@ -51,7 +51,7 @@ shaka-perf servers checkout <your-branch>
 shaka-perf servers   # builds both images, starts both containers, launches the app on each side
 shaka-perf compare   # runs every test on phone, tablet, and desktop against both sides
 
-# or if you are not interested in performance and a11y
+# or if you are not interested in performance
 shaka-perf compare --categories=visreg # way faster
 ```
 

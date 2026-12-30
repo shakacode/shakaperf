@@ -30,8 +30,6 @@ export type JsonValue =
 
 export interface StageRuntime {
   readonly resultsRoot: string;
-  /** Every stage this run executes, so one stage can do work another will pick up. */
-  readonly selectedStages: readonly StageName[];
   /**
    * Diagnostics flag (audit `--debug-show-all-frames`): when set, stages that
    * dedupe artifacts also emit the full, non-deduped form. Only

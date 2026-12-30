@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult } from '../../src/compare/__tests__/fixtures/visreg-result';
 import assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -76,8 +77,8 @@ describe('readVisregArtifacts', function () {
         artifactSet.artifacts[0].diffImage,
         'homepage__desktop/artifacts/failed_diff_homepage_desktop.txt',
       );
-      assert.strictEqual(hasVisualChange(artifactSet.artifacts), true);
-      assert.strictEqual(visualChangeCount(artifactSet.artifacts), 1);
+      assert.strictEqual(hasVisualChange(visregResult(artifactSet.artifacts)), true);
+      assert.strictEqual(visualChangeCount(visregResult(artifactSet.artifacts)), 1);
       assert.strictEqual(artifactSet.artifacts[0].visualComparisonCount, 3);
       assert.strictEqual(artifactSet.artifacts[0].visualComparisonLimit, 3);
     });
@@ -107,8 +108,8 @@ describe('readVisregArtifacts', function () {
 
       assert.ok(artifactSet);
       assert.strictEqual(artifactSet.artifacts[0].diffImage, null);
-      assert.strictEqual(hasVisualChange(artifactSet.artifacts), false);
-      assert.strictEqual(visualChangeCount(artifactSet.artifacts), 0);
+      assert.strictEqual(hasVisualChange(visregResult(artifactSet.artifacts)), false);
+      assert.strictEqual(visualChangeCount(visregResult(artifactSet.artifacts)), 0);
       assert.strictEqual(artifactSet.artifacts[0].visualComparisonCount, undefined);
       assert.strictEqual(artifactSet.artifacts[0].visualComparisonLimit, undefined);
     });

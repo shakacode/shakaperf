@@ -26,7 +26,7 @@ export function VisregArtifactView({
   measurements: readonly StageRenderEntry<VisregResult>[];
 }) {
   const rows = measurements
-    .flatMap((entry) => entry.measurement.map((artifact) => ({
+    .flatMap((entry) => entry.measurement.screenshots.map((artifact) => ({
       artifact,
       entry,
       viewportLabel: entry.executionDetails.viewport.label,

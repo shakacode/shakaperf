@@ -10,8 +10,9 @@ import { DEFAULT_ACCESSIBILITY_TAGS } from './defaults';
 
 export interface AccessibilityStageConfig extends Omit<AccessibilityConfig, 'viewports'> {
   /**
-   * File-level LAUNCH options for this stage — visreg's in `compare`,
-   * `shared.playwrightOptions` in `audit`, handed in by the pipeline builder. Launch-only: the
+   * File-level LAUNCH options for this stage — `resolvePlaywrightOptions(config,
+   * 'accessibility')` (i.e. `shared.playwrightOptions`; accessibility has no
+   * category override), handed in by the pipeline builder. Launch-only: the
    * browser is launched once per worker slot and reused, so `browser`/`args`/
    * `browser`/`args` can't vary per-test. The per-scan context/navigation/timeout
    * options (`ignoreHTTPSErrors`, `waitTimeout`, `gotoParameters`) are re-resolved
@@ -22,7 +23,7 @@ export interface AccessibilityStageConfig extends Omit<AccessibilityConfig, 'vie
 }
 
 // No `playwrightOptions` here: launch options have no hidden defaults — the
-// pipeline builder always hands in the resolved options.
+// pipeline builder always hands in the resolved `shared.playwrightOptions`.
 export const DEFAULT_ACCESSIBILITY_STAGE_CONFIG: Omit<AccessibilityStageConfig, 'playwrightOptions'> = {
   tags: [...DEFAULT_ACCESSIBILITY_TAGS],
   disableRules: [],
