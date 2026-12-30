@@ -15,6 +15,12 @@ import { createBisectCommand } from './compare/bisect/cli';
 import { createInitCommand } from './compare/cli/init';
 import { getCompareMeasurementOptionDefaults } from './compare/cli/shared-options';
 import { getCLIDefaultsFromConfig } from './cli-defaults';
+import {
+  CONFIG_OVERRIDE_COMMANDS,
+  CONFIG_OVERRIDES_ENV,
+  CONFIG_OVERRIDES_HELP,
+  splitConfigOverrides,
+} from './config-loader/config-overrides';
 import { createDiscoverAbtestsCommand } from './discover-abtests/cli/program';
 import { createListTestsCommand } from './list-tests/program';
 import { createProcessesCommand, markCurrentProcess } from './processes/program';
@@ -30,6 +36,9 @@ process.env.SHAKA_PERF_VERSION = version;
 markCurrentProcess();
 
 async function main(): Promise<void> {
+  const { argv, overrides } = splitConfigOverrides(process.argv);
+  if (overrides.length > 0) process.env[CONFIG_OVERRIDES_ENV] = JSON.stringify(overrides);
+
   const program = new Command();
   program
     .name('shaka-perf')
@@ -37,10 +46,10 @@ async function main(): Promise<void> {
     .version(`shaka-perf v${version}`, '--version', 'Show version');
 
   const auditURLDefault = await getCLIDefaultsFromConfig(
-    process.argv,
+    argv,
     (c) => c.shared.experimentURL,
   );
-  const compareOptionDefaults = await getCompareMeasurementOptionDefaults(process.argv);
+  const compareOptionDefaults = await getCompareMeasurementOptionDefaults(argv);
   const compareCmd = createCompareCommand(compareOptionDefaults);
   const troubleshootCmd = await createTroubleshootCommand();
   const auditCmd = createAuditCommand({ urlDefault: auditURLDefault });
@@ -59,10 +68,11 @@ async function main(): Promise<void> {
     createColdEmailCommand(),
     createClientReportCommand(),
   ]) {
+    if (CONFIG_OVERRIDE_COMMANDS.includes(cmd.name())) cmd.addHelpText('after', CONFIG_OVERRIDES_HELP);
     program.addCommand(cmd);
   }
 
-  await program.parseAsync();
+  await program.parseAsync(argv);
 }
 
 main().catch((err) => {

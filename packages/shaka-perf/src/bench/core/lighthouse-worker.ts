@@ -23,7 +23,7 @@ import {
   getLatestTestAnnotation,
   runWithTestAnnotationContext,
 } from '../../test-annotation';
-import { loadTestFile } from '../../config-loader';
+import { applyOverridesToTest, loadTestFile } from '../../config-loader';
 import { setUpContextForNavigation } from '../../pre-navigation';
 import { assertConsoleClean } from '../../browser-console';
 import { reconstructEffectiveConfig } from '../../effective-config';
@@ -643,7 +643,7 @@ async function loadTestDefinitions(testFile: string): Promise<AbTestDefinition[]
   clearRegistry();
   try {
     await loadTestFile(testFile);
-    return getRegisteredTests();
+    return getRegisteredTests().map(applyOverridesToTest);
   } finally {
     clearRegistry();
   }

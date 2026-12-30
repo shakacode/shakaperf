@@ -12,6 +12,7 @@ import { clearRegistry, getRegisteredTests, restoreRegistry, testRunsForType, Te
 import type { AbTestDefinition } from 'shaka-shared';
 import { loadTestFile } from './load-test-file';
 import { findTestFiles } from './discover-test-files';
+import { applyOverridesToTest } from './config-overrides';
 
 export interface LoadTestsOptions {
   testPathPattern?: string;
@@ -63,7 +64,7 @@ async function registrationsFor(absolutePath: string): Promise<AbTestDefinition[
 
   clearRegistry();
   await loadTestFile(absolutePath);
-  const registered = getRegisteredTests().map(normalizeTestFile);
+  const registered = getRegisteredTests().map(normalizeTestFile).map(applyOverridesToTest);
   registrationsByFile.set(absolutePath, registered);
   return registered;
 }
