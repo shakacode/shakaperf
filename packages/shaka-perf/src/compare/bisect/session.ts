@@ -8,7 +8,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { AbTestDefinition } from 'shaka-shared';
-import { loadTests } from '../../config-loader';
+import { configOverrides, loadTests } from '../../config-loader';
 import { buildAbTestsConfig, type AbTestsConfig } from '../../config';
 import { findAbTestsConfig, loadAbTestsConfig } from '../../config-loader';
 import type { TestResult } from '../../pipeline/report';
@@ -203,6 +203,7 @@ export async function runCompareBisectFromCli(
   if (!configPath) throw new Error('No abtests.config.ts found. Pass one with --config.');
 
   return withAbTestsConfigPath(configPath, async () => {
+    const overrides = configOverrides();
     const raw = await (runtime.loadConfig ?? loadAbTestsConfig)(configPath);
     const config = (runtime.parseConfig ?? buildAbTestsConfig)(raw);
     if (cliOptions.reportOnly) {
@@ -252,6 +253,7 @@ export async function runCompareBisectFromCli(
           headed: cliOptions.headed === true,
           controlURL: cliOptions.controlURL ?? config.shared.controlURL,
           experimentURL: cliOptions.experimentURL ?? config.shared.experimentURL,
+          ...(overrides.length > 0 ? { config: overrides } : {}),
         },
       },
       configDirectory: path.dirname(configPath),

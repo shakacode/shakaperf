@@ -12,6 +12,7 @@ export { findTestFiles } from './discover-test-files';
 export type { FindTestFilesOptions } from './discover-test-files';
 export { loadTests } from './load-tests';
 export type { LoadTestsOptions } from './load-tests';
+export { applyOverridesToTest, configOverrides } from './config-overrides';
 export {
   ABTESTS_CONFIG_FILENAMES,
   findAbTestsConfig,

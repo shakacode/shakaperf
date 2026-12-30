@@ -9,6 +9,7 @@ import * as path from 'path';
 import { findConfigFile } from './find-config-file';
 import { loadConfigFile } from './load-config-file';
 import { assertCompatibleSharedVersion } from './shared-version';
+import { applyOverridesToFileConfig } from './config-overrides';
 
 export const ABTESTS_CONFIG_FILENAMES = ['abtests.config.ts', 'abtests.config.js'];
 
@@ -21,5 +22,5 @@ export async function loadAbTestsConfig(
 ): Promise<Record<string, unknown>> {
   const absolute = path.resolve(configPath);
   assertCompatibleSharedVersion(absolute);
-  return loadConfigFile(absolute);
+  return applyOverridesToFileConfig(await loadConfigFile(absolute));
 }
