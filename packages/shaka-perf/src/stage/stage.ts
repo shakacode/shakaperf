@@ -66,6 +66,8 @@ export interface StageRuntime {
    * measurement, so work the page does after the last step is captured.
    */
   readonly settleAfterTestMs?: number;
+  /** `--skip-html-report`: stages write their data but no HTML files. */
+  readonly skipHtmlReport?: boolean;
 }
 
 export interface StageLogger {

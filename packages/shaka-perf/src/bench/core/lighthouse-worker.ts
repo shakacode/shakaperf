@@ -422,6 +422,7 @@ class LighthouseWorkerSampler {
         resultsFolder,
         saveArtifacts,
         canStopTracking,
+        options.skipHtmlReport,
       );
 
       const page = await this.waitForPage(context, url);

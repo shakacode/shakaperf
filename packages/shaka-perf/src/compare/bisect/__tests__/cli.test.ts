@@ -126,6 +126,7 @@ describe('bisect command', () => {
       dryRun: false,
       validateGoodRef: false,
       reportOnly: false,
+      skipHtmlReport: false,
       resume: false,
       investigateMerges: false,
     });
@@ -162,6 +163,9 @@ describe('bisect command', () => {
     await expect(createBisectCommand({ run: jest.fn() }).exitOverride()
       .parseAsync(['--report-only', '--resume'], { from: 'user' }))
       .rejects.toThrow(/report-only.*resume/i);
+    await expect(createBisectCommand({ run: jest.fn() }).exitOverride()
+      .parseAsync(['--report-only', '--skip-html-report'], { from: 'user' }))
+      .rejects.toThrow(/report-only.*skip-html-report/i);
   });
 
   it('accepts bisect categories and current-result reuse after the subcommand', async () => {

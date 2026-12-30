@@ -357,7 +357,7 @@ export interface RuntimeOptions {
   readonly restartFromStage?: string | undefined;
   readonly reportOnly?: boolean | undefined;
   readonly skipReport?: boolean | undefined;
-  /** Write report.json but neither HTML report. */
+  /** Write report.json but no HTML: neither the reports nor the files of the stages. */
   readonly skipHtmlReport?: boolean | undefined;
   /**
    * Diagnostics: instruct stages that dedupe artifacts to ALSO emit the full,
@@ -621,6 +621,7 @@ async function runConfiguredPipelineWithSelection(
     ...(runtime.cdpPorts ? { cdpPorts: runtime.cdpPorts } : {}),
     burn: runtime.burn ?? null,
     settleAfterTestMs: runtime.settleAfterTestMs ?? 0,
+    skipHtmlReport: runtime.skipHtmlReport ?? false,
   };
 
   if (!runtime.reportOnly) {

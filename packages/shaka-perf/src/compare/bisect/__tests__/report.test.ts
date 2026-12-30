@@ -61,6 +61,16 @@ describe('writeBisectReport', () => {
     expect(html).not.toContain(screenshotPath);
   });
 
+  it('writes only the data under skipHtmlReport', () => {
+    writeBisectReportArtifacts({
+      resultsDirectory,
+      data: reportData(),
+      stages: [],
+      skipHtmlReport: true,
+    });
+    expect(fs.readdirSync(resultsDirectory)).toEqual(['bisect-report.json']);
+  });
+
   it('returns an absolute path when resultsDirectory is relative', () => {
     const outputPath = writeBisectReport({
       resultsDirectory: path.relative(process.cwd(), resultsDirectory),

@@ -46,6 +46,7 @@ export function createBisectCommand(deps: BisectCliDependencies = {}): Command {
       'Re-render compare-bisect-results/bisect-report.html from saved bisect report data',
       false,
     )
+    .option('--skip-html-report', 'Write bisect-report.json but no HTML files. A later --report-only run can still build the HTML report.', false)
     .option('--resume', 'Continue the latest compatible saved bisect session', false)
     .option(
       '--investigate-merges',
@@ -70,6 +71,9 @@ export function createBisectCommand(deps: BisectCliDependencies = {}): Command {
       if (reportOnly && (local.resume || local.investigateMerges)) {
         throw new Error('--report-only cannot be combined with resume or merge investigation');
       }
+      if (reportOnly && local.skipHtmlReport) {
+        throw new Error('--report-only cannot be combined with --skip-html-report');
+      }
       await (deps.run ?? runCompareBisectFromCli)(goodRef, badRef, {
         configPath: local.config,
         categories: local.categories,
@@ -82,6 +86,7 @@ export function createBisectCommand(deps: BisectCliDependencies = {}): Command {
         dryRun: local.dryRun === true,
         validateGoodRef: local.validateGoodRef === true,
         reportOnly,
+        skipHtmlReport: local.skipHtmlReport === true,
         resume: local.resume === true,
         investigateMerges: local.investigateMerges === true,
       });

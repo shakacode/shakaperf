@@ -123,6 +123,7 @@ export interface BisectCliOptions {
   dryRun?: boolean;
   validateGoodRef?: boolean;
   reportOnly?: boolean;
+  skipHtmlReport?: boolean;
   resume?: boolean;
   investigateMerges?: boolean;
 }
@@ -170,6 +171,7 @@ export interface RunBisectOptions {
   selectedCategories: readonly BisectCategory[];
   frozenTests: readonly AbTestDefinition[];
   headed: boolean;
+  skipHtmlReport?: boolean;
   controlURL?: string;
   experimentURL?: string;
   reuseCurrentResults?: boolean;
@@ -238,6 +240,7 @@ export async function runCompareBisectFromCli(
         : parseCategories(cliOptions.categories),
       frozenTests,
       headed: cliOptions.headed === true,
+      skipHtmlReport: cliOptions.skipHtmlReport === true,
       controlURL: cliOptions.controlURL,
       experimentURL: cliOptions.experimentURL,
       reuseCurrentResults: cliOptions.reuseCurrentResults === true,
@@ -368,6 +371,7 @@ async function prepareBisectExecution(
     resultsDirectory,
     gitRange,
     headed: options.headed,
+    skipHtmlReport: options.skipHtmlReport,
     controlURL: input.controlURL,
     experimentURL: input.experimentURL,
   });

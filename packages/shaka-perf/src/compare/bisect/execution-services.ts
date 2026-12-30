@@ -119,6 +119,7 @@ export interface DefaultBisectDependenciesOptions {
   resultsDirectory: string;
   gitRange: PreparedGitRange;
   headed: boolean;
+  skipHtmlReport?: boolean;
   controlURL: string;
   experimentURL: string;
 }
@@ -211,6 +212,7 @@ class OriginalExperimentRestoration implements ExperimentRestoration {
 
 interface ArtifactStoreOptions {
   cwd: string;
+  skipHtmlReport?: boolean;
   config: AbTestsConfig;
   resultsDirectory: string;
   controlURL: string;
@@ -262,6 +264,7 @@ class FileBisectArtifactStore implements BisectArtifactStore {
         bisect: buildBisectReportModel(session, badRefTests, generatedAt),
       },
       stages: this.reportPipeline.stages,
+      skipHtmlReport: this.options.skipHtmlReport,
     });
   }
 
@@ -282,6 +285,7 @@ interface CandidateCompareOptions {
   frozenTests: readonly AbTestDefinition[];
   resultsDirectory: string;
   headed: boolean;
+  skipHtmlReport?: boolean;
   controlURL: string;
   experimentURL: string;
 }
@@ -305,6 +309,7 @@ class CandidateCompareRunner implements CandidateComparison {
       skipMissingSelectors: !request.categories.includes('visreg'),
       skipReport: true,
       headed: this.options.headed,
+      skipHtmlReport: this.options.skipHtmlReport,
     });
     return { testResults: result.testResults, compareResultsPath: result.resultsRoot };
   }
