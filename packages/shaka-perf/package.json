@@ -150,7 +150,7 @@
     "race-cancellation": "^0.4.1",
     "react": "^19.0.0",
     "semver": "^7.8.5",
-    "shaka-shared": "0.7.21",
+    "shaka-shared": "0.7.22",
     "sharp": "^0.35.5",
     "tesseract.js": "^7.0.0",
     "tslib": "^2.2.0",
