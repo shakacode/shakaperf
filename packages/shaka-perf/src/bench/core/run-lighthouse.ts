@@ -33,6 +33,7 @@ export async function runLighthouse(
   resultsFolder: string,
   saveArtifacts: boolean = true,
   canStopTracking: Promise<void> = Promise.resolve(),
+  skipHtmlReport: boolean = false,
 ): Promise<{ phases: PhaseSample[], runnerResult: RunnerResult }> {
   // Lighthouse's own `maxWaitForLoad` caps wait-for-fully-loaded, and
   // `withRaceTimeout` in the sampling worker pool kills hung runs at the
@@ -71,7 +72,7 @@ export async function runLighthouse(
   const namePrefix = join(resultsFolder, group);
 
   if (saveArtifacts) {
-    writeFileSync(`${namePrefix}_lighthouse_report.html`, runnerResult.report as string);
+    if (!skipHtmlReport) writeFileSync(`${namePrefix}_lighthouse_report.html`, runnerResult.report as string);
     if (runnerResult.artifacts?.Trace) {
       const profilePath = `${namePrefix}_performance_profile.json`;
       writeFileSync(

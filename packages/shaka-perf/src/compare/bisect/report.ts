@@ -18,6 +18,7 @@ export interface WriteBisectReportOptions {
   resultsDirectory: string;
   data: BisectReportData;
   stages: readonly Stage[];
+  skipHtmlReport?: boolean;
 }
 
 export interface WrittenBisectReport {
@@ -46,7 +47,7 @@ export function writeBisectReportArtifacts(options: WriteBisectReportOptions): W
   ) as BisectReportData;
   fs.mkdirSync(path.dirname(htmlPath), { recursive: true });
   writeFileAtomic(dataPath, `${JSON.stringify(portable, null, 2)}\n`);
-  writeFileAtomic(htmlPath, renderReportHtml(portable));
+  if (!options.skipHtmlReport) writeFileAtomic(htmlPath, renderReportHtml(portable));
   return { htmlPath, dataPath, data: portable };
 }
 

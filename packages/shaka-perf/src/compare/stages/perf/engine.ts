@@ -72,6 +72,7 @@ export async function runPerfEngineStage(
     resultsFolder: artifactsDir,
     lhConfig,
     saveArtifacts: config.saveArtifacts,
+    skipHtmlReport: ctx.runtime.skipHtmlReport,
     // Effective launch options (shared.playwrightOptions ← perf override ←
     // per-test config), with keep-open riding along.
     headed: ctx.runtime.headed,
@@ -185,8 +186,8 @@ async function runPerfPhase(
   if (config.saveArtifacts) {
     // The timeline pass appends the frames-to-review section to both profile
     // summaries, so it has to run before those summaries are diffed.
-    writeTimelineArtifacts(artifactsDir);
-    generateHtmlDiffs({ testResultsFolder: artifactsDir });
+    writeTimelineArtifacts(artifactsDir, ctx.runtime.skipHtmlReport);
+    if (!ctx.runtime.skipHtmlReport) generateHtmlDiffs({ testResultsFolder: artifactsDir });
     writeAiAnalysisDiff(artifactsDir);
   }
 
@@ -208,7 +209,7 @@ async function runPerfPhase(
         viewportLabel: ctx.viewport.label,
       },
     });
-    if (config.saveArtifacts) {
+    if (config.saveArtifacts && !ctx.runtime.skipHtmlReport) {
       try {
         await runReport({
           resultsFolder: artifactsDir,
@@ -241,15 +242,17 @@ function perfSamplerKey(
   return `${unitId}:warmup`;
 }
 
-function writeTimelineArtifacts(artifactsDir: string): void {
+function writeTimelineArtifacts(artifactsDir: string, skipHtmlReport = false): void {
   const controlProfile = path.join(artifactsDir, 'control_performance_profile.json');
   const experimentProfile = path.join(artifactsDir, 'experiment_performance_profile.json');
   if (!fs.existsSync(controlProfile) || !fs.existsSync(experimentProfile)) return;
-  generateTimelineComparison({
-    controlProfilePath: controlProfile,
-    experimentProfilePath: experimentProfile,
-    outputPath: path.join(artifactsDir, 'timeline_comparison.html'),
-  });
+  if (!skipHtmlReport) {
+    generateTimelineComparison({
+      controlProfilePath: controlProfile,
+      experimentProfilePath: experimentProfile,
+      outputPath: path.join(artifactsDir, 'timeline_comparison.html'),
+    });
+  }
   generateTimelinePreviewSvg({
     controlProfilePath: controlProfile,
     experimentProfilePath: experimentProfile,

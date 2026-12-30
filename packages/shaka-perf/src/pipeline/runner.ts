@@ -39,6 +39,7 @@ import {
 import { loadTests } from '../config-loader';
 import type { CdpPorts } from '../troubleshoot/debug-session';
 import {
+  SELF_CONTAINED_REPORT_FILENAME,
   writeMachineReport,
   writeReport,
   type ChipDescriptor,
@@ -310,6 +311,8 @@ export interface PipelineRunResult {
   shortReportPath: string;
   /** Local full report intended for deeper debugging. */
   fullReportPath: string;
+  /** Machine-readable report.json. Empty under `skipReport`, like the HTML paths. */
+  jsonReportPath: string;
   /**
    * Directory the pipeline wrote per-test artifacts into (`<cwd>/<name>-results`).
    * Exposed so CLI wrappers can post-process side-channel artifacts the
@@ -354,6 +357,8 @@ export interface RuntimeOptions {
   readonly restartFromStage?: string | undefined;
   readonly reportOnly?: boolean | undefined;
   readonly skipReport?: boolean | undefined;
+  /** Write report.json but no HTML: neither the reports nor the files of the stages. */
+  readonly skipHtmlReport?: boolean | undefined;
   /**
    * Diagnostics: instruct stages that dedupe artifacts to ALSO emit the full,
    * non-deduped form for inspection. Currently consumed only by
@@ -616,6 +621,7 @@ async function runConfiguredPipelineWithSelection(
     ...(runtime.cdpPorts ? { cdpPorts: runtime.cdpPorts } : {}),
     burn: runtime.burn ?? null,
     settleAfterTestMs: runtime.settleAfterTestMs ?? 0,
+    skipHtmlReport: runtime.skipHtmlReport ?? false,
   };
 
   if (!runtime.reportOnly) {
@@ -878,31 +884,36 @@ async function runConfiguredPipelineWithSelection(
       reportPath: '',
       shortReportPath: '',
       fullReportPath: '',
+      jsonReportPath: '',
       resultsRoot,
       ...summarizeFailures(currentConfigurationDataForFailureSummary),
     };
   }
 
-  console.log(chalk.blue('\n>>> rendering report HTML files'));
-  const renderStart = Date.now();
-  const { fullPath, selfContainedPath } = await writeReport(
-    fullSuiteReportData,
-    resultsRoot,
-    pipeline.stages,
-  );
-  const reportPath = selfContainedPath;
-  const fullBytes = fs.statSync(fullPath).size;
-  const selfContainedBytes = fs.statSync(selfContainedPath).size;
-  const elapsed = ((Date.now() - renderStart) / 1000).toFixed(1);
-  console.log(
-    `    wrote ${fullPath} (${(fullBytes / 1024 / 1024).toFixed(1)} MB) in ${elapsed}s`,
-  );
-  console.log(
-    `    wrote ${selfContainedPath} ` +
-    `(${(selfContainedBytes / 1024 / 1024).toFixed(1)} MB)`,
-  );
+  let fullPath = '';
+  let selfContainedPath = '';
+  if (!runtime.skipHtmlReport) {
+    console.log(chalk.blue('\n>>> rendering report HTML files'));
+    const renderStart = Date.now();
+    ({ fullPath, selfContainedPath } = await writeReport(
+      fullSuiteReportData,
+      resultsRoot,
+      pipeline.stages,
+    ));
+    const fullBytes = fs.statSync(fullPath).size;
+    const selfContainedBytes = fs.statSync(selfContainedPath).size;
+    const elapsed = ((Date.now() - renderStart) / 1000).toFixed(1);
+    console.log(
+      `    wrote ${fullPath} (${(fullBytes / 1024 / 1024).toFixed(1)} MB) in ${elapsed}s`,
+    );
+    console.log(
+      `    wrote ${selfContainedPath} ` +
+      `(${(selfContainedBytes / 1024 / 1024).toFixed(1)} MB)`,
+    );
+  }
+  const jsonReportPath = path.join(resultsRoot, 'report.json');
   writeMachineReport(
-    path.join(resultsRoot, 'report.json'),
+    jsonReportPath,
     fullSuiteTestsForReport,
     (test) => viewportsForTestAcrossStages(test, reportedStages, runtime.config),
     pipeline,
@@ -911,13 +922,15 @@ async function runConfiguredPipelineWithSelection(
     stageRuntime,
     finalChipsByTest,
     runtime.config,
+    runtime.skipHtmlReport ? null : SELF_CONTAINED_REPORT_FILENAME,
   );
 
   return {
     testResults: fullSuiteReportData.tests,
-    reportPath,
+    reportPath: selfContainedPath,
     shortReportPath: selfContainedPath,
     fullReportPath: fullPath,
+    jsonReportPath,
     resultsRoot,
     ...summarizeFailures(currentConfigurationDataForFailureSummary),
   };

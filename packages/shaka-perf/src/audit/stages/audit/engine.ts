@@ -122,6 +122,7 @@ export async function runAuditStage(
     resultsFolder: artifactsDir,
     lhConfig,
     saveArtifacts: true,
+    skipHtmlReport: ctx.runtime.skipHtmlReport,
     captureAuditArtifacts: true,
     targetUrl: ctx.experimentURL,
     ...(realChrome
@@ -189,6 +190,7 @@ export async function runAuditStage(
     artifacts: ctx.artifacts,
     metrics,
     title: `${ctx.test.name} · ${ctx.viewport.label}`,
+    skipHtmlReport: ctx.runtime.skipHtmlReport,
   });
   return {
     measurement,
@@ -234,6 +236,7 @@ interface ReadAuditArtifactOptions {
   artifacts: ArtifactScope;
   metrics: AuditMetric[];
   title: string;
+  skipHtmlReport?: boolean;
 }
 
 async function readAuditArtifact(opts: ReadAuditArtifactOptions): Promise<AuditResult> {
@@ -244,7 +247,7 @@ async function readAuditArtifact(opts: ReadAuditArtifactOptions): Promise<AuditR
   };
 
   const profileTrace = files.find((f) => f === 'experiment_performance_profile.json');
-  if (profileTrace) {
+  if (profileTrace && !opts.skipHtmlReport) {
     const timelineFile = 'experiment_performance_profile_timeline.html';
     try {
       generatePerformanceProfileTimeline({

@@ -190,6 +190,8 @@ export interface LighthouseBenchmarkOptions {
    */
   targetUrl: string;
   saveArtifacts?: boolean;
+  /** Leave Lighthouse's own HTML report out of the saved artifacts. */
+  skipHtmlReport?: boolean;
   /**
    * Launch Chrome headed (visible window) instead of headless. Off by default;
    * driven by the `--headed` CLI flag. Forwarded to the forked worker in the

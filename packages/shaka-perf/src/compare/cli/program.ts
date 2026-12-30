@@ -52,6 +52,7 @@ export function createCompareCommand(
     .option('--results-dir <path>', RESULTS_DIR_OPTION_DESCRIPTION)
     .option('--report-only', 'Re-render the HTML report from existing compare-results/ stage outcomes without re-running engines. Complements --skip-report for sharded CI assembly.', false)
     .option('--skip-report', 'Run the engines but do not produce the top-level report.html / report.json. Intended for CI shards; engine errors are persisted so a later --report-only run can include them.', false)
+    .option('--skip-html-report', 'Write report.json but no HTML files. For CI: the exit code and --retry-failed work as usual. A later --report-only run can still build the HTML reports, without links to the per-test HTML files.', false)
     .option('--retry-failed', RETRY_FAILED_OPTION_DESCRIPTION, false)
     .option('--burn <number>', BURN_OPTION_DESCRIPTION)
     .option('--seconds-to-settle-after-test <seconds>', SETTLE_AFTER_TEST_OPTION_DESCRIPTION)
@@ -105,6 +106,7 @@ export function createCompareCommand(
           restartFromStage,
           reportOnly: opts.reportOnly === true,
           skipReport: opts.skipReport === true,
+          skipHtmlReport: opts.skipHtmlReport === true,
           headed: opts.headed === true,
           burn,
           settleAfterTestMs,

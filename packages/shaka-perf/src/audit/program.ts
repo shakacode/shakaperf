@@ -65,6 +65,7 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
     .option('--results-dir <path>', RESULTS_DIR_OPTION_DESCRIPTION)
     .option('--report-only', 'Re-render the HTML report from existing audit-results/ stage outcomes without re-running engines. Complements --skip-report for sharded CI assembly.', false)
     .option('--skip-report', 'Run the audit engine but do not produce the top-level report.html / report.json. Intended for CI shards; engine errors are persisted so a later --report-only run can include them.', false)
+    .option('--skip-html-report', 'Write report.json but no HTML files. For CI: the exit code and --retry-failed work as usual. A later --report-only run can still build the HTML reports, without links to the per-test HTML files.', false)
     .option('--debug-show-all-frames', 'Diagnostics: also render the FULL, non-deduped screencast timeline alongside the normal (deduped) one. Every synced frame is shown, each annotated with the pixel diff vs the previous frame (the signal the dedupe uses to decide what to drop). Off by default — produces a much heavier report.', false)
     .option('--headed', 'Launch the measurement browser headed (visible window) instead of headless. Off by default.', false)
     .option('--retry-failed', RETRY_FAILED_OPTION_DESCRIPTION, false)
@@ -126,13 +127,14 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
           restartFromStage,
           reportOnly: opts.reportOnly === true,
           skipReport: opts.skipReport === true,
+          skipHtmlReport: opts.skipHtmlReport === true,
           debugShowAllFrames: opts.debugShowAllFrames === true,
           headed: opts.headed === true,
           burn: parseBurnOption(opts.burn),
           settleAfterTestMs,
         });
         printReportSummary(result);
-        maybeGenerateCoverageReport(result.resultsRoot);
+        maybeGenerateCoverageReport(result.resultsRoot, opts.skipHtmlReport === true);
         reportPipelineFailure(result);
       });
     });
@@ -144,7 +146,7 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
 // Soft-depends on nyc being available in the user's project: if nyc can't be
 // found we print actionable instructions instead of erroring, and the
 // .nyc_output/ dir is still on disk.
-function maybeGenerateCoverageReport(resultsRoot: string): void {
+function maybeGenerateCoverageReport(resultsRoot: string, skipHtmlReport: boolean): void {
   const nycDir = path.join(resultsRoot, '.nyc_output');
   if (!fs.existsSync(nycDir) || fs.readdirSync(nycDir).length === 0) return;
   const reportDir = path.join(resultsRoot, 'coverage');
@@ -154,7 +156,7 @@ function maybeGenerateCoverageReport(resultsRoot: string): void {
     'report',
     `--temp-dir=${nycDir}`,
     `--report-dir=${reportDir}`,
-    '--reporter=html',
+    ...(skipHtmlReport ? [] : ['--reporter=html']),
     '--reporter=text-summary',
   ];
   if (!nycBin) {
@@ -165,7 +167,7 @@ function maybeGenerateCoverageReport(resultsRoot: string): void {
   }
   const proc = spawnSync(nycBin, nycArgs, { stdio: 'inherit' });
   if (proc.status === 0) {
-    console.log(`Coverage report: ${path.join(reportDir, 'index.html')}`);
+    if (!skipHtmlReport) console.log(`Coverage report: ${path.join(reportDir, 'index.html')}`);
     return;
   }
   const signal = proc.signal ? `, signal=${proc.signal}` : '';

@@ -142,6 +142,18 @@ describe.each(['compare', 'audit'] as const)('%s --viewport', (command) => {
     expect(fs.existsSync(path.join(cwd, `${command}-results`))).toBe(false);
   });
 
+  it('writes only report.json under --skip-html-report, and --report-only adds the HTML later', async () => {
+    const results = path.join(cwd, `${command}-results`);
+    const htmlFiles = () => fs.readdirSync(results).filter((file) => file.endsWith('.html')).sort();
+    const reportHtml = () => JSON.parse(fs.readFileSync(path.join(results, 'report.json'), 'utf8')).meta.reportHtml;
+    await run('--skip-html-report');
+    expect(htmlFiles()).toEqual([]);
+    expect(reportHtml()).toBeNull();
+    await run('--report-only');
+    expect(htmlFiles()).toEqual(['full-report.html', 'self-contained-performance-report.html']);
+    expect(reportHtml()).toBe('self-contained-performance-report.html');
+  });
+
   it('assembles a mixed results directory using only outcomes from the current minor release', async () => {
     await run('--skip-report');
     const dir = store().unitDirForViewport(tests[0]!, 'desktop');
