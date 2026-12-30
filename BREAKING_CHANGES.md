@@ -12,7 +12,7 @@ version being released and updates the "Current version" line at the bottom.
 
 ---
 
-## Unreleased
+## 0.7.22 — 2026-12-30
 
 ### Accessibility is part of `visreg` in `compare` and `bisect`
 
@@ -698,5 +698,5 @@ Notes:
 ---
 
 <!-- deploy: keep this line last; /deploy updates the version on publish -->
-Current version: shaka-perf 0.7.21, shaka-shared 0.7.21 (breaking changes under
+Current version: shaka-perf 0.7.22, shaka-shared 0.7.22 (breaking changes under
 **Unreleased** ship in the next release).
