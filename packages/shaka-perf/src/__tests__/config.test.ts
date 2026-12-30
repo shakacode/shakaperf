@@ -43,8 +43,6 @@ describe('accessibility config', () => {
     for (const accessibility of [config.visreg.accessibility, config.audit.accessibility]) {
       expect(accessibility).toEqual({ tags: [...DEFAULT_ACCESSIBILITY_TAGS], disableRules: [] });
     }
-    // Launch options live on shared.playwrightOptions now — accessibility
-    // resolves to them with no category override.
     expect(resolvePlaywrightOptions(config, 'accessibility')).toMatchObject({
       browser: 'chromium',
       args: ['--no-sandbox'],
@@ -509,7 +507,8 @@ describe('playwrightOptions', () => {
       args: ['--disable-gpu'],
       waitTimeout: 60_000,
     });
-    // audit and its accessibility scan have no category override — pure shared.
+    // The audit's scan opens the page as visreg does; audit itself has no override.
+    expect(resolvePlaywrightOptions(config, 'accessibility')).toEqual(resolvePlaywrightOptions(config, 'visreg'));
     expect(resolvePlaywrightOptions(config, 'audit')).toEqual({
       browser: 'chromium',
       args: ['--no-sandbox'],

@@ -95,6 +95,10 @@ without Lighthouse numbers.
   audit: { viewports: ['phone'] },
 ```
 
+**`audit` scans with `visreg.playwrightOptions`**, over
+`shared.playwrightOptions`, as `compare` does. It used to read only the shared
+ones. To keep a browser setting out of the scan, take it out of `visreg` too.
+
 **`failOnViolation` is removed.** New accessibility problems always fail
 `compare`, and any problem fails `audit`. If you set it to `false` to keep a run
 green, skip single rules with `disableRules`, or the whole scan with

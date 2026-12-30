@@ -12,8 +12,8 @@ export interface AccessibilityStageConfig {
   accessibility: AccessibilityConfig;
   /**
    * File-level LAUNCH options for this stage — `resolvePlaywrightOptions(config,
-   * 'accessibility')` (i.e. `shared.playwrightOptions`; accessibility has no
-   * category override), handed in by the pipeline builder. Launch-only: the
+   * 'accessibility')` (i.e. `shared.playwrightOptions` with
+   * `visreg.playwrightOptions` over it), handed in by the pipeline builder. Launch-only: the
    * browser is launched once per worker slot and reused, so `browser`/`args`/
    * `browser`/`args` can't vary per-test. The per-scan context/navigation/timeout
    * options (`ignoreHTTPSErrors`, `waitTimeout`, `gotoParameters`) are re-resolved

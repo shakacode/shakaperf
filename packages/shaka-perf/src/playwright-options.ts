@@ -24,7 +24,7 @@ import type { AbTestsConfig, PlaywrightOptions } from './config';
  * Visibility is NOT here: `headless` is not a config field, and every launcher
  * takes `headed` as its own argument.
  *
- * `accessibility` is `audit`'s scan; `compare` scans the page visreg opened.
+ * `accessibility` is `audit`'s scan: visreg's options, like the page `compare` scans.
  *
  * The stages that reuse one browser per worker slot (accessibility,
  * agent-readiness) launch that browser from the FILE-level config — launch
@@ -39,8 +39,7 @@ export function resolvePlaywrightOptions(
   config: AbTestsConfig,
   category: 'visreg' | 'perf' | 'audit' | 'accessibility',
 ): PlaywrightOptions {
-  const override = category === 'visreg' || category === 'perf'
-    ? config[category].playwrightOptions
-    : undefined;
+  const section = category === 'accessibility' ? 'visreg' : category;
+  const override = section === 'audit' ? undefined : config[section].playwrightOptions;
   return { ...config.shared.playwrightOptions, ...override };
 }
