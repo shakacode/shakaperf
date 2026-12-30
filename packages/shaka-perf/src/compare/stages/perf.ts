@@ -51,7 +51,6 @@ export interface PerfArtifact {
    * report's frame player (`side_by_side_frames.js`).
    */
   framesHref?: string;
-  benchReportHref?: string;
   diffHrefs?: { label: string; href: string }[];
   /** Report-relative path to the plain-text profile summary diff written for
    *  an AI reviewer (`the_only_file_ai_needs_to_analyze.diff`). */

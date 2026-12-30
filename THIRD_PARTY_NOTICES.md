@@ -33,12 +33,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Chart.js Notice
-
-`packages/shaka-perf/src/bench/cli/static/chartjs-2.9.3-chart.min.js`
-contains Chart.js v2.9.3, copyright 2019 Chart.js Contributors, released
-under the MIT License. Its file-level notice is preserved in that asset.
-
 ## node-unix-socketpair-Derived Code Notice
 
 `packages/shaka-perf/native/socketpair.cpp` is derived from

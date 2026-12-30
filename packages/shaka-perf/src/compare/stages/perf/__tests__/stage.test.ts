@@ -23,7 +23,6 @@ describe('PerfEngineStage self-contained report stripping', () => {
       experimentLighthouseHref: true,
       timelineHref: true,
       framesHref: true,
-      benchReportHref: true,
       diffHrefs: true,
     });
   });

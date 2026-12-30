@@ -188,7 +188,6 @@ function MetricRow({ metric }: { metric: PerfMetric }) {
 function ArtifactLinks({ entry }: { entry: StageRenderEntry<PerfArtifact> }) {
   const perf = entry.measurement;
   const links = [
-    perf.benchReportHref ? ['bench report', perf.benchReportHref] : null,
     perf.controlLighthouseHref ? ['control lh', perf.controlLighthouseHref] : null,
     perf.experimentLighthouseHref ? ['experiment lh', perf.experimentLighthouseHref] : null,
     perf.timelineHref ? ['timeline', perf.timelineHref] : null,
@@ -247,7 +246,6 @@ function hasRenderableData(perf: PerfArtifact): boolean {
 
 function hasAttachments(perf: PerfArtifact): boolean {
   return Boolean(
-    perf.benchReportHref ||
     perf.controlLighthouseHref ||
     perf.experimentLighthouseHref ||
     perf.timelineHref ||
