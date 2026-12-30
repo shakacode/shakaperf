@@ -8,6 +8,7 @@
 import { stageIds } from '../../stage/stage-ids';
 import { createElement, Fragment } from 'react';
 import type { VisregConfig } from '../../config';
+import { ProblemSection } from '../../report-ui/sections';
 import {
   emptyMachineReadableSummary,
   type Stage,
@@ -114,10 +115,10 @@ export function createVisregStage(config: VisregStageConfig): Stage<VisregResult
       return createElement(
         Fragment,
         null,
-        createElement(VisregArtifactView, { measurements }),
-        createElement(AccessibilityCompareArtifactView, {
+        createElement(ProblemSection, { category: 'visreg' }, createElement(VisregArtifactView, { measurements })),
+        createElement(ProblemSection, { category: 'accessibility' }, createElement(AccessibilityCompareArtifactView, {
           measurements: measurements.map((entry) => ({ ...entry, measurement: entry.measurement.accessibility })),
-        }),
+        })),
       );
     },
     machineReadableSummary: emptyMachineReadableSummary,

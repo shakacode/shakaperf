@@ -277,6 +277,15 @@ it('missing selector throws, with the attempt sides still disposed', async () =>
   expect(counts()).toMatchObject({ created: 2, disposed: 2 });
 });
 
+it('skipMissingSelectors leaves the missing selector out and still inspects both pages', async () => {
+  const { deps, counts } = makeDeps((_attempt, side) => (side === 'ref' ? png(BLUE) : null));
+  const inspectPage = jest.fn(async () => {});
+
+  await expect(run({ ...deps, inspectPage, skipMissingSelectors: true }, makeConfig())).resolves.toEqual([]);
+  expect(inspectPage).toHaveBeenCalledTimes(2);
+  expect(counts()).toMatchObject({ created: 2, disposed: 2, captureCalls: 2 });
+});
+
 describe('browser console verdict', () => {
   beforeEach(() => {
     mockEffectiveConfig.shared.browserConsole = { failOn: ['error', 'warn'], allowList: [] };

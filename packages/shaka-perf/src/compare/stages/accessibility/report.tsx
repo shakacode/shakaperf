@@ -522,6 +522,10 @@ export function AccessibilityCompareArtifactView({
   );
 }
 
+function findingCountFields({ new: added, fixed, changed, unchanged }: AccessibilityCompareResult['summary']): Record<string, string> {
+  return { new: String(added), fixed: String(fixed), changed: String(changed), unchanged: String(unchanged) };
+}
+
 function AccessibilityCompareViewport({
   entry,
 }: {
@@ -555,7 +559,10 @@ function AccessibilityCompareViewport({
               className="a11y-compare-card__inspect"
               href={result.comparisonArtifactHref ?? '#'}
               label={`${viewportLabel} accessibility comparison`}
-              executionDetails={entry.executionDetails}
+              executionDetails={{
+                ...entry.executionDetails,
+                stageMetadata: { ...findingCountFields(result.summary), ...entry.executionDetails.stageMetadata },
+              }}
               body={<CompareFindingsDialog result={result} viewportLabel={viewportLabel} />}
             >
               inspect

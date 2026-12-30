@@ -23,6 +23,7 @@ import type {
   BisectReportData,
   BisectReportTarget,
 } from '../../src/compare/bisect/report-model';
+import type { VisregResult } from '../../src/compare/stages/visreg';
 import type { TestResult } from '../../src/pipeline/report';
 
 jest.setTimeout(60_000);
@@ -82,6 +83,32 @@ describe('bisect report browser acceptance', () => {
     const headings = page.locator('.artifact-card__title');
     expect(await headings.allTextContents()).toEqual(['desktop', 'phone']);
     expect(await page.locator('.old-run-chip').count()).toBe(0);
+  });
+
+  it.each([
+    ['visual-target', { screenshots: 1, accessibility: 0 }],
+    ['accessibility-target', { screenshots: 0, accessibility: 1 }],
+  ])('shows only the problems of the selected commit in a card with both kinds: %s', async (targetId, expected) => {
+    const data = reportData();
+    const homepage = data.tests[0]!;
+    const visreg = homepage.outcomes[0]!;
+    const { screenshots } = visreg.measurement as VisregResult;
+    const { summary } = visregResult([]).accessibility;
+    data.tests = [{ ...homepage, outcomes: [{ ...visreg, measurement: visregResult(screenshots, { summary: { ...summary, blocked: 1 } }) }] }];
+    data.bisect.targetsById[targetId]!.testId = homepage.id;
+    data.bisect.commits.find((candidate) => candidate.sha === BAD_SHA)!.targetIds = [targetId];
+    const directory = fs.mkdtempSync(path.join(resultsDirectory, 'mixed-'));
+    await page.goto(pathToFileURL(writeBisectReport({
+      resultsDirectory: directory, data, stages: createComparePipeline(comparePipelineConfig()).stages,
+    })).href);
+    const shown = async () => ({
+      screenshots: await page.locator('.artifact-card').count(),
+      accessibility: await page.locator('[data-report-section="visreg:accessibility"]').count(),
+    });
+    await page.locator('.artifact-card').waitFor();
+    expect(await shown()).toEqual({ screenshots: 1, accessibility: 1 });
+    await page.locator(`[data-bisect-sha="${BAD_SHA}"]`).click();
+    expect(await shown()).toEqual(expected);
   });
 
   it('filters saved bad-ref cards and renders every selection state', async () => {

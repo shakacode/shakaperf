@@ -25,6 +25,8 @@ export interface VisregRunRuntime {
   ) => Promise<unknown>;
   /** Reads each attempt's finished page, after its screenshots and console check. */
   inspectPage?: (page: PlaywrightPage, isControl: boolean) => Promise<void>;
+  /** Leave a selector missing on either page out of the results instead of failing. */
+  skipMissingSelectors?: boolean;
 }
 
 // ── Viewport ────────────────────────────────────────────────────────

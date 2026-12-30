@@ -382,6 +382,7 @@ export interface RuntimeOptions {
    * then keep the process alive; once it exits, the browsers go with it.
    */
   readonly keepBrowserOpen?: boolean | undefined;
+  readonly skipMissingSelectors?: boolean | undefined;
   /** Debug port per kept browser; no port is opened without it. */
   readonly cdpPorts?: CdpPorts | undefined;
   /**
@@ -611,6 +612,7 @@ async function runConfiguredPipelineWithSelection(
     debugShowAllFrames: runtime.debugShowAllFrames ?? false,
     headed: runtime.headed ?? false,
     keepBrowserOpen: runtime.keepBrowserOpen ?? false,
+    skipMissingSelectors: runtime.skipMissingSelectors ?? false,
     ...(runtime.cdpPorts ? { cdpPorts: runtime.cdpPorts } : {}),
     burn: runtime.burn ?? null,
     settleAfterTestMs: runtime.settleAfterTestMs ?? 0,

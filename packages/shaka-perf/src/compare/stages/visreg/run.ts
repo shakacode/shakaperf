@@ -88,6 +88,7 @@ export async function runVisregUnit(
       incrementVisualRoundCounts,
       // A kept-open page stays as the test left it, for the person inspecting it.
       inspectPage: ctx.runtime.keepBrowserOpen ? undefined : accessibility.inspectPage,
+      skipMissingSelectors: ctx.runtime.skipMissingSelectors,
       captureFailure: async (err, page, isControl) => {
         const media = await captureFailureScreenshot(
           ctx.artifacts,

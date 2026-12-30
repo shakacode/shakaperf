@@ -302,6 +302,7 @@ class CandidateCompareRunner implements CandidateComparison {
       controlURL: this.options.controlURL,
       experimentURL: this.options.experimentURL,
       categories: compareCategoriesForBisect(request.categories),
+      skipMissingSelectors: !request.categories.includes('visreg'),
       skipReport: true,
       headed: this.options.headed,
     });

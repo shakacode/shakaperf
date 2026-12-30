@@ -281,6 +281,19 @@ describe('accessibility scan on the visreg page', () => {
     expect((await scanner.compare()).summary.new).toBe(0);
   });
 
+  it('restarts a clock the test paused before axe runs', async () => {
+    const page = fakePage();
+    const resume = jest.spyOn(page.clock, 'resume');
+    mockAxeAnalyze.mockImplementation(async () => {
+      expect(resume).toHaveBeenCalledTimes(1);
+      return ok;
+    });
+
+    await createVisregPageScanner(fakeContext()).inspectPage(page, true);
+
+    expect(mockAxeAnalyze).toHaveBeenCalledTimes(1);
+  });
+
   it('fails visreg when a page cannot be scanned', async () => {
     mockAxeAnalyze.mockRejectedValue(new Error('page closed'));
     const scanner = createVisregPageScanner(fakeContext());
@@ -379,6 +392,7 @@ function compareFinding({
 
 function fakePage(probe = { title: 'Real page', html: '<main>ok</main>' }): Page {
   return {
+    clock: { resume: async () => {} },
     evaluate: async (_fn: unknown, arg?: unknown) => (
       Array.isArray(arg) ? arg.map(() => ({ x: 1, y: 2, width: 3, height: 4 })) : probe
     ),

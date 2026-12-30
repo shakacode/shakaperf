@@ -24,6 +24,8 @@ export function createVisregPageScanner(ctx: TestContext): VisregPageScanner {
       const side: AccessibilityCompareSide = isControl ? 'control' : 'experiment';
       // Visreg leaves the page scrolled, which draws a sticky header over the content.
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      // axe waits on the page's own timers, which never fire while a test keeps the clock paused.
+      await page.clock.resume();
       const result = await scanLoadedPage(ctx, page, effectiveAccessibilityConfig(ctx), {
         url: isControl ? ctx.controlURL : ctx.experimentURL,
         screenshotFilename: `${side}-accessibility-screenshot.png`,

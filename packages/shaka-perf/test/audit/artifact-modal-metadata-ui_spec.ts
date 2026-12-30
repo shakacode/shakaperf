@@ -83,7 +83,7 @@ describe('artifact modal measurement context', () => {
     data = fixture(cases[0]);
     const selected = data.tests[0]!.outcomes[0]!;
     selected.executionDetails = { ...selected.executionDetails, viewport: PHONE_VIEWPORT,
-      stageMetadata: { new: '1', fixed: '0', changed: '0', unchanged: '0', viewport: `phone ${PHONE_VIEWPORT.width} × ${PHONE_VIEWPORT.height}` },
+      stageMetadata: { viewport: `phone ${PHONE_VIEWPORT.width} × ${PHONE_VIEWPORT.height}` },
     };
     const page = await browser.newPage({ viewport: { width, height: 1100 } });
     try {
@@ -92,6 +92,7 @@ describe('artifact modal measurement context', () => {
       const metadata = page.getByRole('dialog').locator('.card__metadata');
       const summary = metadata.locator('.ui-dialog__meta').last();
       expect(await summary.locator('dt').allTextContents()).toEqual(['new', 'fixed', 'changed', 'unchanged', 'viewport']);
+      expect((await summary.locator('dd').allTextContents()).slice(0, 4)).toEqual(['1', '0', '0', '0']);
       expect(await summary.locator('dd').last().innerText()).toBe(`phone ${PHONE_VIEWPORT.width} × ${PHONE_VIEWPORT.height}`);
       const fields = summary.locator(':scope > div');
       const first = (await fields.nth(0).boundingBox())!;
