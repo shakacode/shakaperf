@@ -172,15 +172,6 @@ export function readPerfArtifact(opts: ReadPerfArtifactOptions): PerfArtifact {
   const timeline = files.find((f) => f === 'timeline_comparison.html') ?? null;
   const timelinePreview = files.find((f) => f === 'timeline_preview.svg') ?? null;
   const frames = files.find((f) => f === SIDE_BY_SIDE_FRAMES_FILENAME) ?? null;
-  // Legacy bench Handlebars report: `artifact-<n>.html`. Pick the highest-numbered
-  // one so re-runs into the same results folder surface the freshest render.
-  const benchReport = files
-    .filter((f) => /^artifact-\d+\.html$/.test(f))
-    .sort((a, b) => {
-      const na = parseInt(a.match(/\d+/)![0], 10);
-      const nb = parseInt(b.match(/\d+/)![0], 10);
-      return nb - na;
-    })[0] ?? null;
   // bench emits one `<artifact>.diff.html` per txt pair (network_activity,
   // performance_profile.summary, …) so each gets its own button.
   const diffFiles = files.filter((f) => f.endsWith('.diff.html')).sort();
@@ -198,7 +189,6 @@ export function readPerfArtifact(opts: ReadPerfArtifactOptions): PerfArtifact {
 
   const controlLighthouseHref = relativeHref(controlLh);
   const experimentLighthouseHref = relativeHref(experimentLh);
-  const benchReportHref = relativeHref(benchReport);
   const diffHrefs = diffFiles
     .map((f) => ({ label: prettyDiffLabel(f), href: relativeHref(f) }))
     .filter((d): d is { label: string; href: string } => d.href != null);
@@ -210,7 +200,6 @@ export function readPerfArtifact(opts: ReadPerfArtifactOptions): PerfArtifact {
   if (timelinePreviewHref) artifact.timelinePreviewHref = timelinePreviewHref;
   const framesHref = relativeHref(frames);
   if (framesHref) artifact.framesHref = framesHref;
-  if (benchReportHref) artifact.benchReportHref = benchReportHref;
   if (diffHrefs.length > 0) artifact.diffHrefs = diffHrefs;
   const aiAnalysisDiffHref = relativeHref(aiDiff);
   if (aiAnalysisDiffHref) artifact.aiAnalysisDiffHref = aiAnalysisDiffHref;

@@ -55,7 +55,6 @@ export class PerfEngineStage<M> implements Stage<M> {
     experimentLighthouseHref: true,
     timelineHref: true,
     framesHref: true,
-    benchReportHref: true,
     diffHrefs: true,
   };
 

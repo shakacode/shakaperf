@@ -37,8 +37,6 @@ SKIP_PATTERNS = [
   %r{\A\.claude/},
   %r{\A\.yarn/},
   %r{\Aintegration-tests/snapshots/},
-  # Vendored MIT-licensed source; preserve its upstream file-level notice.
-  %r{\Apackages/shaka-perf/src/bench/cli/static/chartjs-2\.9\.3-chart\.min\.js\z},
   # Copied verbatim into a consumer's project by `shaka-perf init`, so it must
   # not carry our header.
   %r{\Apackages/shaka-perf/templates/}

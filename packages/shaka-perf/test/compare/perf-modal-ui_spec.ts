@@ -24,7 +24,7 @@ function fixture() {
   const saved = test.outcomes[0]!;
   const statistical: ReportOutcome = {
     ...saved,
-    measurement: { ...(saved.measurement as object), benchReportHref: '/bench-report.html' },
+    measurement: { ...(saved.measurement as object), controlLighthouseHref: '/control-lh.html' },
     executionDetails: {
       ...saved.executionDetails,
       measurementMetadata: {
@@ -111,7 +111,7 @@ describe('performance modal metadata', () => {
       const statistical = page.locator('[data-stage="perf"] [aria-label="desktop performance"]');
       const lowNoise = page.locator('[data-stage="perf-low-noise"] [aria-label="desktop performance"]');
       const cases = [
-        { opener: statistical.getByRole('button', { name: 'bench report', exact: true }), title: 'desktop bench report · Homepage', count: '7 per side', cpu: '4× CPU' },
+        { opener: statistical.getByRole('button', { name: 'control lh', exact: true }), title: 'desktop control lh · Homepage', count: '7 per side', cpu: '4× CPU' },
         { opener: lowNoise.getByRole('button', { name: 'timeline', exact: true }), title: 'desktop timeline · Homepage', count: '1 per side', cpu: '2× CPU' },
         { opener: lowNoise.getByRole('button', { name: 'play frames', exact: true }), title: 'desktop frames side by side · Homepage', count: '1 per side', cpu: '2× CPU' },
       ];

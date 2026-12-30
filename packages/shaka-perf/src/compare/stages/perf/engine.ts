@@ -36,7 +36,6 @@ import { perfCdpSlot } from '../../../troubleshoot/debug-session';
 import { ensureLighthousePatchRegistered } from '../../../bench/core/patched-lighthouse/register-patch';
 import { durationInSec, secondsToTime, timestamp, chalkScheme } from '../../../bench/cli/helpers/utils';
 import { runAnalyze } from '../../../bench/cli/commands/compare/analyze';
-import { runReport } from '../../../bench/cli/commands/compare/report';
 import { readPerfArtifact } from './artifacts';
 import type { TestContext } from '../../../stage/stage';
 import type { WorkerPool } from '../../../pipeline/worker-pool';
@@ -209,16 +208,6 @@ async function runPerfPhase(
         viewportLabel: ctx.viewport.label,
       },
     });
-    if (config.saveArtifacts && !ctx.runtime.skipHtmlReport) {
-      try {
-        await runReport({
-          resultsFolder: artifactsDir,
-          pValueThreshold: ctx.config.perf.pValueThreshold,
-        });
-      } catch (err) {
-        console.error(chalk.red(`Failed to generate bench HTML report for ${ctx.test.name}:`), err);
-      }
-    }
     if (startTime != null) {
       const duration = secondsToTime(durationInSec(timestamp(), startTime));
       console.log(
