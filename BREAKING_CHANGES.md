@@ -18,7 +18,8 @@ version being released and updates the "Current version" line at the bottom.
 
 `compare` now runs the accessibility scan on the page visreg has just
 photographed, instead of loading the page again. Wherever visreg runs, the scan
-runs: same tests, same viewports, same `visreg.playwrightOptions`.
+runs, unless `visreg.accessibility` is `'disabled'`: same tests, same viewports,
+same `visreg.playwrightOptions`.
 
 **`testTypes` no longer accepts `'accessibility'`.** Loading such a test fails.
 Drop it:
@@ -34,14 +35,16 @@ screenshots too.
 **`compare` has no `accessibility` stage.** Screenshots and the scan are one
 stage, `visreg`, with one result. `--categories accessibility` and
 `--stages accessibility` are errors in `compare`: use `visreg`.
-`--skip-stages accessibility` is ignored with a warning. Nothing runs
-screenshots without the scan. `audit --categories accessibility` still works.
+`--skip-stages accessibility` is ignored with a warning. To take screenshots
+without the scan, set `visreg: { accessibility: 'disabled' }`, in
+`abtests.config.ts` or in one test's `config`. `audit --categories accessibility` still works.
 
 **A page that cannot be scanned fails `visreg`** for that test and viewport.
 It used to fail only the accessibility stage.
 
 **Saved visreg results have a new shape**: `measurement` was the list of
-screenshots and is now `{ screenshots, accessibility }`. Delete old
+screenshots and is now `{ screenshots, accessibility }`, where `accessibility`
+is `null` for a test that is not scanned. Delete old
 `compare-results/` and `compare-bisect-results/` and run again.
 
 **The test body and `beforeNavigate` get `testType: 'visreg'`.** In `compare`
@@ -55,13 +58,48 @@ shows in the screenshots:
 ```
 
 **Tests with `testTypes: ['visreg']` are now scanned**, in `compare` and in
-`audit`. New findings fail the run. To report them without failing, set
-`accessibility: { failOnViolation: false }`, in `abtests.config.ts` or in one
-test's `config`. `audit` also scans tests with `testTypes: ['perf']`.
+`audit`. New findings fail the run. Turn the scan off by setting
+`visreg.accessibility` or `audit.accessibility` to `'disabled'`. `audit` also scans tests with
+`testTypes: ['perf']`.
 
-**`accessibility.viewports` only affects `audit`.** `compare` scans at visreg's
-viewports. When it is unset, `audit` now scans at `audit.viewports`, then
-`shared.viewports`; it used to skip `audit.viewports`.
+### The `accessibility` section moved into `visreg` and `audit`
+
+`visreg.accessibility` configures the scan in `compare` and `bisect`,
+`audit.accessibility` the scan in `audit`. Neither reads the other. Loading a
+config or a test with a top-level `accessibility` section fails. Copy the options
+into the command that needs them, or into both:
+
+```diff
+- accessibility: { disableRules: ['color-contrast'] },
+- visreg: { viewports: ['desktop'] },
+- audit: { viewports: ['desktop'] },
++ visreg: { viewports: ['desktop'], accessibility: { disableRules: ['color-contrast'] } },
++ audit: { viewports: ['desktop'], accessibility: { disableRules: ['color-contrast'] } },
+```
+
+| Before | Now |
+|---|---|
+| `accessibility.tags`, `disableRules`, `includeRules` | the same names in `visreg.accessibility` and `audit.accessibility` |
+| `accessibility.viewports` | removed: both commands scan at `visreg.viewports`, then `shared.viewports` |
+| `accessibility.failOnViolation` | removed, see below |
+| none | `'disabled'` or `'enabled'` instead of the options. `'enabled'` is the default and means the default options |
+
+**`audit` scans a test at `visreg.viewports`**, also when `audit.viewports` is
+different or the test does not list `'visreg'`. A test that sets only
+`audit.viewports` is now scanned at visreg's default viewports: set
+`visreg.viewports` too. A viewport that only the scan covers gets a report row
+without Lighthouse numbers.
+
+```diff
++ visreg: { viewports: ['phone'] },
+  audit: { viewports: ['phone'] },
+```
+
+**`failOnViolation` is removed.** New accessibility problems always fail
+`compare`, and any problem fails `audit`. If you set it to `false` to keep a run
+green, skip single rules with `disableRules`, or the whole scan with
+`accessibility: 'disabled'`. The `accessibility finding` chip is gone, and
+`failOnViolation` is no longer in the saved results or in `report.json`.
 
 ## 0.7.21 — 2026-12-29
 

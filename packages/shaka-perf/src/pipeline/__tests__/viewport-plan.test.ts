@@ -80,9 +80,8 @@ describe('viewportsForTestAcrossStages', () => {
     viewportsForTestAcrossStages(test, stages, config).map((viewport) => viewport.label);
 
   it('unions the viewports of every category the test runs', () => {
-    // visreg narrowed to tablet, accessibility left on the shared default.
     const test = makeTest({ config: { visreg: { viewports: ['tablet'] } } });
-    expect(labels(test, [visregStage, a11yStage]).sort()).toEqual(['desktop', 'phone', 'tablet']);
+    expect(labels(test, [visregStage, auditStage]).sort()).toEqual(['desktop', 'phone', 'tablet']);
   });
 
   it('ignores viewports of a category the test opted out of via testTypes', () => {
@@ -94,11 +93,12 @@ describe('viewportsForTestAcrossStages', () => {
     expect(labels(test, [auditStage, visregStage])).toEqual(['desktop']);
   });
 
-  it('scans accessibility only where the audit runs, so the client report gets no unmeasured page', () => {
+  it('scans accessibility at the viewports of visreg, also where the audit does not run', () => {
     const test = makeTest({
       testTypes: ['visreg', 'audit', 'accessibility'],
-      config: { visreg: { viewports: ['desktop'] }, audit: { viewports: ['desktop'] } },
+      config: { visreg: { viewports: ['phone'] }, audit: { viewports: ['desktop'] } },
     });
-    expect(labels(test, [auditStage, a11yStage])).toEqual(['desktop']);
+    expect(labels(test, [a11yStage])).toEqual(['phone']);
+    expect(labels(test, [auditStage, a11yStage]).sort()).toEqual(['desktop', 'phone']);
   });
 });

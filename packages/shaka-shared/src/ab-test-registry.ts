@@ -138,7 +138,7 @@ export interface AbTestConfig {
   /**
    * Per-test override of the universal config, merged over the file config for
    * this test alone — so one test can tighten `visreg.mismatchThreshold`,
-   * replace `visreg.viewports`, replace the `accessibility.disableRules` list,
+   * replace `visreg.viewports`, replace the `visreg.accessibility.disableRules` list,
    * or swap the pre-navigation hook via `shared.beforeNavigate`, while every
    * other test keeps the file defaults. A defined array replaces the file's
    * wholesale (no union or intersection). The type accepts every section

@@ -503,7 +503,6 @@ function accessibilityMeasurement(
       rawArtifactHref: 'experiment-accessibility.json',
     },
     effectiveConfig: { tags: [], disableRules: [], includeRules: null },
-    failOnViolation: true,
     findings,
     summary: {
       new: findings.length,

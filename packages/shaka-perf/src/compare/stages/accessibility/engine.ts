@@ -21,30 +21,19 @@ import type {
 const MAX_NODE_HTML_CHARS = 500;
 const MAX_NODE_FAILURE_SUMMARY_CHARS = 2000;
 
-export function effectiveAccessibilityConfig(ctx: TestContext): AccessibilityEffectiveConfig {
-  const { tags, disableRules, includeRules } = ctx.config.accessibility;
-  return { tags, disableRules, includeRules: includeRules ?? null };
-}
-
 export async function compareAccessibility(
   ctx: TestContext,
+  effectiveConfig: AccessibilityEffectiveConfig,
   control: AccessibilitySideScan,
   experiment: AccessibilitySideScan,
 ): Promise<AccessibilityCompareResult> {
-  const effective = effectiveAccessibilityConfig(ctx);
   const findings = control.blocked || experiment.blocked
     ? []
     : compareScans(control, experiment);
   const result = projectCompareResultForReport({
     control,
     experiment,
-    effectiveConfig: {
-      tags: effective.tags,
-      disableRules: effective.disableRules,
-      includeRules: effective.includeRules,
-    },
-    // Per-test effective, like tags/disableRules/includeRules above.
-    failOnViolation: ctx.config.accessibility.failOnViolation,
+    effectiveConfig,
     findings,
     summary: summarizeFindings(findings, control, experiment),
   });

@@ -46,7 +46,6 @@ export function ChipFilter({ active, filters, onSelect }: Props) {
 
 function filterLabelFor(tag: string, count: number): string {
   if (count === 1) return tag;
-  if (tag === 'accessibility finding') return 'accessibility findings';
   if (tag === 'accessibility violation') return 'accessibility violations';
   return tag;
 }

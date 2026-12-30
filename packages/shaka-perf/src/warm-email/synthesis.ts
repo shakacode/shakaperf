@@ -58,6 +58,8 @@ export interface PagePerf {
   startingPath: string;
   chips: string[];
   metrics: Record<string, PageMetric>;
+  /** The audit was not asked to measure this row, e.g. a phone outside `audit.viewports`. */
+  auditSkipped?: boolean;
   summary?: string;
   // The accessibility stage's measurement for this page, when the saved audit
   // ran the `accessibility` category. Read from <results>/<id>/accessibility.json
@@ -152,12 +154,14 @@ export function synthesizeSite(resultsDir: string): SiteScorecard {
 
   const pages: PagePerf[] = tests.map((t): PagePerf => {
     const metrics: Record<string, PageMetric> = {};
+    let auditSkipped = false;
     const auditPath = path.join(resultsDir, String(t.id), `${stageIds.audit}.json`);
     if (fs.existsSync(auditPath)) {
       try {
         // audit.json is the audit stage's persisted Outcome (artifact-store
         // writes `${outcome.stage}.json`); its measurement is an AuditResult.
         const outcome = parseOutcome(fs.readFileSync(auditPath, 'utf8'));
+        auditSkipped = outcome?.kind === 'skipped';
         const ms = (outcome?.measurement as Partial<AuditResult> | undefined)?.metrics ?? [];
         for (const m of ms) {
           if (m && m.label) {
@@ -220,6 +224,7 @@ export function synthesizeSite(resultsDir: string): SiteScorecard {
       startingPath: String(t.startingPath ?? ''),
       chips,
       metrics,
+      ...(auditSkipped ? { auditSkipped } : {}),
       summary,
       ...(a11y ? { a11y } : {}),
       ...(agentReady ? { agentReady } : {}),

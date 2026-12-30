@@ -74,7 +74,6 @@ abTest(
     testTypes: ['perf', 'visreg'],
     visregSelectors: ['viewport'],
     config: {
-      accessibility: { viewports: TALL },
       audit: { viewports: TALL },
       perf: { viewports: TALL },
       shared: {

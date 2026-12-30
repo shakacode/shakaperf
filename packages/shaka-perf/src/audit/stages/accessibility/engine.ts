@@ -10,6 +10,7 @@ import type { PoolWorkerState, WorkerPool } from '../../../pipeline/worker-pool'
 import type { TestContext } from '../../../stage/stage';
 import { StageFailureError } from '../../../stage/stage-failure';
 import {
+  effectiveAccessibilityConfig,
   type AccessibilityEffectiveConfig,
   type AccessibilityStageConfig,
 } from './config';
@@ -61,8 +62,9 @@ async function scanAccessibility(
   browser: Browser,
   config: AccessibilityStageConfig,
 ): Promise<AccessibilityResult> {
-  const acc = ctx.config.accessibility;
-  const effective = { tags: acc.tags, disableRules: acc.disableRules, includeRules: acc.includeRules ?? null };
+  const { accessibility } = ctx.config.audit;
+  if (accessibility === 'disabled') throw new Error('audit.accessibility is disabled for this test');
+  const effective = effectiveAccessibilityConfig(accessibility);
   const scan = await scanViewport(ctx, browser, effective, config);
   const raw: AccessibilityRawArtifact = {
     testName: ctx.test.name,
@@ -79,8 +81,6 @@ async function scanAccessibility(
     raw,
   );
   return projectAccessibilityRawArtifact(raw, {
-    // Per-test effective, like tags/disableRules/includeRules above.
-    failOnViolation: acc.failOnViolation,
     rawArtifactHref,
   });
 }

@@ -184,9 +184,8 @@ export const SharedConfigSchema = z
      * Labels (from `shared.viewportDefinitions`) that every category runs at
      * unless it sets its own `viewports`. This is the one place to change the
      * breakpoints for a whole run; `visreg.viewports` / `perf.viewports` /
-     * `audit.viewports` override it per category (`compare` scans accessibility
-     * at visreg's viewports, `audit` at `accessibility.viewports` or its own),
-     * and a per-test `config.<category>.viewports` overrides that.
+     * `audit.viewports` override it per category (accessibility is always
+     * scanned at visreg's viewports), and a per-test `config.<category>.viewports` overrides that.
      *
      * A per-test `config.shared.viewports` narrows every category the test
      * runs — but only those the FILE config left unset, since an explicit
@@ -227,6 +226,24 @@ export const SharedConfigSchema = z
   // Playwright's `launch()` on purpose.
   .strict();
 
+const AccessibilitySettingsSchema = z
+  .object({
+    // axe tags are category labels, not a hierarchy: `best-practice` does not
+    // include WCAG rules, and WCAG AA tags do not include A tags.
+    tags: z.array(z.string()).default([...DEFAULT_ACCESSIBILITY_TAGS]),
+    disableRules: z.array(z.string()).default([]),
+    includeRules: z.array(z.string()).optional(),
+  })
+  .strict();
+
+/** `visreg.accessibility` and `audit.accessibility`: same shape, no inheritance between them. */
+export const AccessibilityConfigSchema = z
+  .union([z.enum(['enabled', 'disabled']), AccessibilitySettingsSchema], {
+    errorMap: () => ({ message: "expected 'enabled', 'disabled' or { tags, disableRules, includeRules }" }),
+  })
+  .default('enabled')
+  .transform((value) => (value === 'enabled' ? AccessibilitySettingsSchema.parse({}) : value));
+
 export const VisregConfigSchema = z
   .object({
     /**
@@ -254,6 +271,8 @@ export const VisregConfigSchema = z
     screenshotQuality: z.number().int().min(1).max(100).default(80),
     /** Divides the width and height of the saved screenshots: 1 is full size, 2 is half. */
     screenshotDownScale: z.number().min(1).default(1),
+    /** The accessibility scan of the photographed page. */
+    accessibility: AccessibilityConfigSchema,
   })
   .strict();
 
@@ -310,6 +329,7 @@ export const AuditConfigSchema = z
   .object({
     // Unset means "whatever `shared.viewports` says".
     viewports: categoryViewportLabels(),
+    accessibility: AccessibilityConfigSchema,
     // Raw Lighthouse flags (same as `perf.lighthouseConfig`). Set
     // `maxWaitForLoad` here to cap LH's page-load wait; `DEFAULT_LH_CONFIG`
     // supplies the fallback when unset.
@@ -333,20 +353,6 @@ export const AuditConfigSchema = z
         },
       )
       .optional(),
-  })
-  .strict();
-
-export const AccessibilityConfigSchema = z
-  .object({
-    // `audit` only: `compare` scans visreg's page, at visreg's viewports.
-    // Unset means "whatever `audit` runs at".
-    viewports: categoryViewportLabels(),
-    // axe tags are category labels, not a hierarchy: `best-practice` does not
-    // include WCAG rules, and WCAG AA tags do not include A tags.
-    tags: z.array(z.string()).default([...DEFAULT_ACCESSIBILITY_TAGS]),
-    disableRules: z.array(z.string()).default([]),
-    includeRules: z.array(z.string()).optional(),
-    failOnViolation: z.boolean().default(true),
   })
   .strict();
 
@@ -420,29 +426,15 @@ interface ViewportLabelSources {
   visreg: { viewports?: readonly string[] };
   perf: { viewports?: readonly string[] };
   audit: { viewports?: readonly string[] };
-  accessibility: { viewports?: readonly string[] };
 }
-
-// First section with a list wins, then `shared.viewports`.
-const VIEWPORT_LABEL_SECTIONS: Record<TestType, readonly (keyof Omit<ViewportLabelSources, 'shared'>)[]> = {
-  visreg: ['visreg'],
-  perf: ['perf'],
-  audit: ['audit'],
-  // An audit scan at a viewport the audit skips would put a row with no audit in the client report.
-  accessibility: ['accessibility', 'audit'],
-  // Coverage rides along with the visreg run, so it runs at visreg's viewports.
-  code_coverage: ['visreg'],
-};
 
 function viewportLabelsForCategory(
   config: ViewportLabelSources,
   category: TestType,
 ): readonly [section: string, labels: readonly string[]] {
-  for (const section of VIEWPORT_LABEL_SECTIONS[category]) {
-    const labels = config[section].viewports;
-    if (labels !== undefined) return [section, labels];
-  }
-  return ['shared', config.shared.viewports];
+  const section = category === 'accessibility' || category === 'code_coverage' ? 'visreg' : category;
+  const labels = config[section].viewports;
+  return labels === undefined ? ['shared', config.shared.viewports] : [section, labels];
 }
 
 export const AbTestsConfigSchema = z
@@ -451,7 +443,6 @@ export const AbTestsConfigSchema = z
     visreg: VisregConfigSchema.optional().default({}),
     perf: PerfConfigSchema.optional().default({}),
     audit: AuditConfigSchema.optional().default({}),
-    accessibility: AccessibilityConfigSchema.optional().default({}),
     agentReadiness: AgentReadinessConfigSchema.optional().default({}),
     twinServers: TwinServersConfigSchema.optional(),
     bisect: BisectConfigSchema.optional().default({}),
@@ -460,7 +451,7 @@ export const AbTestsConfigSchema = z
   .superRefine((cfg, ctx) => {
     const knownLabels = new Set(cfg.shared.viewportDefinitions.map((v) => v.label));
     const lists = new Map<string, readonly string[]>();
-    for (const category of ['visreg', 'perf', 'audit', 'accessibility'] as const) {
+    for (const category of ['visreg', 'perf', 'audit'] as const) {
       const [section, labels] = viewportLabelsForCategory(cfg, category);
       lists.set(section, labels);
     }
@@ -498,6 +489,7 @@ export type VisregConfig = z.infer<typeof VisregConfigSchema>;
 export type PerfConfig = z.infer<typeof PerfConfigSchema>;
 export type AuditConfig = z.infer<typeof AuditConfigSchema>;
 export type AccessibilityConfig = z.infer<typeof AccessibilityConfigSchema>;
+export type AccessibilitySettings = z.infer<typeof AccessibilitySettingsSchema>;
 export type AgentReadinessConfig = z.infer<typeof AgentReadinessConfigSchema>;
 export type BrowserConsoleConfig = z.infer<typeof BrowserConsoleConfigSchema>;
 export type BisectConfig = z.infer<typeof BisectConfigSchema>;
@@ -561,7 +553,6 @@ export interface AbTestsConfig {
   visreg: VisregConfig;
   perf: PerfConfig;
   audit: AuditConfig;
-  accessibility: AccessibilityConfig;
   agentReadiness: AgentReadinessConfig;
   twinServers?: AbTestsConfigParsed['twinServers'];
   bisect: BisectConfig;
@@ -636,7 +627,6 @@ export function buildAbTestsConfig(raw: unknown, origin?: string): AbTestsConfig
     visreg: parsed.visreg,
     perf: parsed.perf,
     audit: parsed.audit,
-    accessibility: parsed.accessibility,
     agentReadiness: parsed.agentReadiness,
     twinServers: parsed.twinServers,
     bisect: parsed.bisect,

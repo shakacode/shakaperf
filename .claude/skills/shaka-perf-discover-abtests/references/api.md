@@ -42,6 +42,12 @@ abTest(name: string, {
       comparePixelmatchThreshold?: number,
       viewports?: string[],               // Labels from shared.viewports, e.g. ['desktop']
       playwrightOptions?: { ... },        // Visreg-only launch-options override
+      // The scan of visreg's page in `compare`: 'enabled' (default), 'disabled', or settings
+      accessibility?: 'enabled' | 'disabled' | {
+        tags?: string[],
+        disableRules?: string[],
+        includeRules?: string[],
+      },
     },
     perf?: {
       viewports?: string[],
@@ -51,12 +57,7 @@ abTest(name: string, {
     audit?: {
       viewports?: string[],
       lighthouseConfig?: { ... },         // Raw Lighthouse flags for this test
-    },
-    accessibility?: {
-      tags?: string[],
-      disableRules?: string[],
-      includeRules?: string[],
-      viewports?: string[],
+      accessibility?: ...,                // Same values, for the scan in `audit`
     },
   },
 }, async ({ page, browserContext, isControl, scenario, viewport, testType, annotate }) => {
@@ -72,7 +73,7 @@ Set browser visibility with the CLI flags `--headed` / `--headed=false`.
 
 **Per-test `config` merge rule:** objects merge recursively; defined scalars,
 functions, and arrays replace the corresponding file values. A per-test
-`accessibility: { disableRules: ['color-contrast'] }` does NOT union with the
+`visreg: { accessibility: { disableRules: ['color-contrast'] } }` does NOT union with the
 file's `disableRules`; re-list everything the test needs. Per-test
 `playwrightOptions` (`shared`/`visreg`/`perf`) and
 `perf.lighthouseConfig`/`audit.lighthouseConfig` ARE honoured on the engines

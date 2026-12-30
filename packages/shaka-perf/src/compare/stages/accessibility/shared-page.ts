@@ -8,7 +8,9 @@
 import type { Page } from 'playwright-core';
 import { scanLoadedPage, type AccessibilityPageScanResult } from '../../../audit/stages/accessibility/scan';
 import type { TestContext } from '../../../stage/stage';
-import { compareAccessibility, effectiveAccessibilityConfig } from './engine';
+import type { AccessibilitySettings } from '../../../config';
+import { effectiveAccessibilityConfig, type AccessibilityEffectiveConfig } from '../../../audit/stages/accessibility/config';
+import { compareAccessibility } from './engine';
 import type { AccessibilityCompareResult, AccessibilityCompareSide, AccessibilitySideScan } from './types';
 
 export interface VisregPageScanner {
@@ -17,7 +19,8 @@ export interface VisregPageScanner {
   compare(): Promise<AccessibilityCompareResult>;
 }
 
-export function createVisregPageScanner(ctx: TestContext): VisregPageScanner {
+export function createVisregPageScanner(ctx: TestContext, settings: AccessibilitySettings): VisregPageScanner {
+  const effectiveConfig = effectiveAccessibilityConfig(settings);
   const scans: Partial<Record<AccessibilityCompareSide, AccessibilitySideScan>> = {};
   return {
     async inspectPage(page, isControl) {
@@ -26,22 +29,23 @@ export function createVisregPageScanner(ctx: TestContext): VisregPageScanner {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       // axe waits on the page's own timers, which never fire while a test keeps the clock paused.
       await page.clock.resume();
-      const result = await scanLoadedPage(ctx, page, effectiveAccessibilityConfig(ctx), {
+      const result = await scanLoadedPage(ctx, page, effectiveConfig, {
         url: isControl ? ctx.controlURL : ctx.experimentURL,
         screenshotFilename: `${side}-accessibility-screenshot.png`,
       });
-      scans[side] = await saveSideScan(ctx, side, result);
+      scans[side] = await saveSideScan(ctx, effectiveConfig, side, result);
     },
     async compare() {
       const { control, experiment } = scans;
       if (!control || !experiment) throw new Error('visreg finished without an accessibility scan of both pages');
-      return compareAccessibility(ctx, control, experiment);
+      return compareAccessibility(ctx, effectiveConfig, control, experiment);
     },
   };
 }
 
 async function saveSideScan(
   ctx: TestContext,
+  effectiveConfig: AccessibilityEffectiveConfig,
   side: AccessibilityCompareSide,
   result: AccessibilityPageScanResult,
 ): Promise<AccessibilitySideScan> {
@@ -50,7 +54,7 @@ async function saveSideScan(
     testName: ctx.test.name,
     url: result.url,
     blocked: result.blocked,
-    effectiveConfig: effectiveAccessibilityConfig(ctx),
+    effectiveConfig,
     axe: result.axeResults,
   });
   return {

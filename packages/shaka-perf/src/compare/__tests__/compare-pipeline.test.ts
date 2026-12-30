@@ -49,7 +49,6 @@ describe('compare accessibility pipeline integration', () => {
         lighthouseConfig: { maxWaitForLoad: 1000 },
         plotTitle: 'Shared config',
       },
-      accessibility: { tags: ['wcag2a'] },
     } as AbTestsConfig;
 
     expect(comparePipelineConfigFromAbTests(parsed, { artifactRoot: 'commits/abc' }))
@@ -160,33 +159,25 @@ describe('compare accessibility pipeline integration', () => {
     ]);
   });
 
-  it('keeps new accessibility findings non-failing when failOnViolation is false', () => {
+  it('emits no accessibility chips for a test that is not scanned', () => {
     const pipeline = createComparePipeline(baseConfig());
     const test = testDefinition();
+    const measurement = { screenshots: [], accessibility: null };
     const chips = pipeline.chipsForAllTests([{
       test,
       results: {
-        [stageIds.visreg]: [entry(accessibilityResult({
-          new: 1,
-          fixed: 0,
-          changed: 0,
-          unchanged: 0,
-          blocked: 0,
-          newByImpact: { serious: 1 },
-          fixedByImpact: {},
-          changedByImpact: {},
-        }, false))],
+        [stageIds.visreg]: [{
+          stage: stageIds.visreg,
+          measurement,
+          outcome: { ...executionFixture(), kind: 'ok' as const, stage: stageIds.visreg, measurement },
+        }],
         [stageIds.perfWarmup]: [],
         [stageIds.perf]: [],
         [stageIds.perfLowNoise]: [],
       },
     }]).get(test) ?? [];
 
-    expect(chips[0]).toMatchObject({
-      tag: 'accessibility finding',
-      color: 'purple',
-      text: 'accessibility: 1 new in experiment',
-    });
+    expect(chips.map((chip) => chip.tag)).toEqual(['no difference']);
   });
 
   it('emits accessibility blocked chips and sort dimensions for bot-protected scans', () => {
@@ -265,7 +256,6 @@ function entry(accessibility: AccessibilityCompareResult) {
 
 function accessibilityResult(
   summary: AccessibilityCompareSummary,
-  failOnViolation = true,
 ): AccessibilityCompareResult {
   return {
     control: {
@@ -283,7 +273,6 @@ function accessibilityResult(
       disableRules: [],
       includeRules: null,
     },
-    failOnViolation,
     findings: [],
     summary,
   };

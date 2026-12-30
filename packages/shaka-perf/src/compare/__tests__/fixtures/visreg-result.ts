@@ -18,7 +18,6 @@ export function visregResult(
       control: { side: 'control', url: 'http://control.test/', violations: [] },
       experiment: { side: 'experiment', url: 'http://experiment.test/', violations: [] },
       effectiveConfig: { tags: [], disableRules: [], includeRules: null },
-      failOnViolation: true,
       findings: [],
       summary: { new: 0, fixed: 0, changed: 0, unchanged: 0, blocked: 0, newByImpact: {}, fixedByImpact: {}, changedByImpact: {} },
       ...accessibility,

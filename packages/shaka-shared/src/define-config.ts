@@ -99,6 +99,15 @@ export interface SharedConfigInput {
   browserConsole: BrowserConsoleConfigInput;
 }
 
+export interface AccessibilitySettingsInput {
+  tags?: string[];
+  disableRules?: string[];
+  includeRules?: string[];
+}
+
+/** `'enabled'`, the default, scans with the default settings. */
+export type AccessibilityConfigInput = 'enabled' | 'disabled' | AccessibilitySettingsInput;
+
 export interface VisregConfigInput {
   viewports?: [string, ...string[]];
   mismatchThreshold?: number;
@@ -113,6 +122,8 @@ export interface VisregConfigInput {
   screenshotQuality?: number;
   /** Divides the width and height of the saved screenshots. Defaults to 1, full size; 2 is half. */
   screenshotDownScale?: number;
+  /** The accessibility scan of the photographed page. `audit.accessibility` is separate. */
+  accessibility?: AccessibilityConfigInput;
 }
 
 export interface PerfConfigInput {
@@ -138,6 +149,8 @@ export interface PerfConfigInput {
 
 export interface AuditConfigInput {
   viewports?: [string, ...string[]];
+  /** The accessibility scan in `audit`, at `visreg.viewports`. `visreg.accessibility` is separate. */
+  accessibility?: AccessibilityConfigInput;
   // Raw Lighthouse flags (see `PerfConfigInput.lighthouseConfig`).
   lighthouseConfig?: Record<string, unknown>;
   limitVideoFramesCount?: number;
@@ -151,14 +164,6 @@ export interface AuditConfigInput {
    * framework or build differs from the rest of the site.
    */
   screenshotCoveragePlugin?: BuiltInScreenshotCoveragePlugin | ScreenshotCoveragePlugin;
-}
-
-export interface AccessibilityConfigInput {
-  viewports?: [string, ...string[]];
-  tags?: string[];
-  disableRules?: string[];
-  includeRules?: string[];
-  failOnViolation?: boolean;
 }
 
 export interface AgentReadinessConfigInput {
@@ -243,7 +248,6 @@ export interface AbTestsConfigInput {
   visreg?: VisregConfigInput;
   perf?: PerfConfigInput;
   audit?: AuditConfigInput;
-  accessibility?: AccessibilityConfigInput;
   agentReadiness?: AgentReadinessConfigInput;
   twinServers?: TwinServersConfigInput;
   bisect?: BisectConfigInput;

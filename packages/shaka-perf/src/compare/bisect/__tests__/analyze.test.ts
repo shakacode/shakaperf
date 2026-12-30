@@ -99,7 +99,6 @@ function accessibilityResult(status: AccessibilityFindingStatus = 'new') {
       rawArtifactHref: 'experiment-accessibility.json',
     },
     effectiveConfig: { tags: [], disableRules: [], includeRules: null },
-    failOnViolation: true,
     findings: [
       finding('button-name', '[data-cy="primary-button"]', status),
       finding('button-name', '[data-cy="secondary-button"]', status),
@@ -226,6 +225,18 @@ describe('bisect regression analysis', () => {
       { subject: 'button-name', viewport: 'desktop' },
       { subject: 'button-name', viewport: 'phone' },
     ]);
+  });
+
+  it('finds nothing in a test that is not scanned, and refuses to call its old target fixed', () => {
+    const target = discoverTargets([testResult(DESKTOP_VIEWPORT, false)])[0]!;
+    const unscanned = testResult(DESKTOP_VIEWPORT, false);
+    unscanned.outcomes = unscanned.outcomes.map((outcome) => (
+      { ...outcome, measurement: { screenshots: [], accessibility: null } }
+    ) as typeof outcome);
+
+    expect(discoverTargets([unscanned])).toEqual([]);
+    expect(() => evaluateTargetsAtCommitFromTestResults([unscanned], [target], 'candidate'))
+      .toThrow(/missing accessibility measurement/i);
   });
 
   it('does not discover changed-only accessibility findings', () => {

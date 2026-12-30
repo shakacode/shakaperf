@@ -40,9 +40,14 @@ abTest('Product Detail - Show Product Journey Toggle', {
   startingPath: '/products/1',
   testTypes: ['visreg'],
   config: {
-    visreg: { viewports: ['phone'] },
-    audit: { viewports: ['phone'] },
-    accessibility: { disableRules: ['color-contrast', 'aria-progressbar-name'] },
+    visreg: {
+      viewports: ['phone'],
+      accessibility: { disableRules: ['color-contrast', 'aria-progressbar-name'] },
+    },
+    audit: {
+      viewports: ['phone'],
+      accessibility: { disableRules: ['color-contrast', 'aria-progressbar-name'] },
+    },
   },
 }, async ({ page }) => {
   // Scroll to bottom to reveal the toggle, then enable it

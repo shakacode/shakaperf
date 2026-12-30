@@ -188,12 +188,11 @@ function isWorseMetric(label: string, candidate: number, current: number): boole
 function accessibilityChips(entries: ChipStageResults<AccessibilityResult>): ChipDescriptor[] {
   const total = entries.reduce((sum, entry) => sum + entry.measurement.totalViolations, 0);
   if (total === 0) return [];
-  const shouldFail = entries.some((entry) => entry.measurement.failOnViolation);
   return [{
-    tag: shouldFail ? 'accessibility violation' : 'accessibility finding',
+    tag: 'accessibility violation',
     text: `accessibility: ${total} violation${total === 1 ? '' : 's'}`,
-    color: shouldFail ? 'red' : 'purple',
-    sortingWeight: shouldFail ? 1 : 35,
+    color: 'red',
+    sortingWeight: 1,
   }];
 }
 

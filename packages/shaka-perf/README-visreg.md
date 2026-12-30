@@ -181,6 +181,12 @@ config.shared.viewports       (per-test)
 shared.viewports              (file)         least specific — defaults to desktop + phone
 ```
 
+`config.visreg.accessibility: 'disabled'` turns that scan off, at both levels
+too. Instead of the default `'enabled'` it also takes settings: `tags`,
+`disableRules` and `includeRules`;
+`audit` has its own in `config.audit.accessibility`, and scans at
+`visreg.viewports` as well.
+
 An explicit file-level `<category>.viewports` therefore beats a per-test
 `config.shared.viewports`. Every label in any of these must be defined in
 `shared.viewportDefinitions`, which is only a registry — defining a viewport

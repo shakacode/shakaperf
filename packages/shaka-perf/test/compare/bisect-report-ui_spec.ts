@@ -93,7 +93,7 @@ describe('bisect report browser acceptance', () => {
     const homepage = data.tests[0]!;
     const visreg = homepage.outcomes[0]!;
     const { screenshots } = visreg.measurement as VisregResult;
-    const { summary } = visregResult([]).accessibility;
+    const { summary } = visregResult([]).accessibility!;
     data.tests = [{ ...homepage, outcomes: [{ ...visreg, measurement: visregResult(screenshots, { summary: { ...summary, blocked: 1 } }) }] }];
     data.bisect.targetsById[targetId]!.testId = homepage.id;
     data.bisect.commits.find((candidate) => candidate.sha === BAD_SHA)!.targetIds = [targetId];
@@ -547,7 +547,6 @@ function comparePipelineConfig() {
     accessibility: {
       tags: [],
       disableRules: [],
-      failOnViolation: true,
       playwrightOptions: { browser: 'chromium' as const, waitTimeout: 60_000 }, browserConsole: { failOn: ['error' as const, 'warn' as const], allowList: [] },
     },
   };

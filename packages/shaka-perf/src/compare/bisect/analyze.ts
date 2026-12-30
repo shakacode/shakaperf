@@ -154,7 +154,7 @@ const accessibilityAnalyzer: CategoryAnalyzer = {
     return new TestResultsModel(input.testResults)
       .successfulMeasurementsForStage(stageIds.visreg, isVisregResult)
       .flatMap(({ test, viewport, measurement }) => unique(
-        measurement.accessibility.findings
+        (measurement.accessibility?.findings ?? [])
           .filter((finding) => finding.status === 'new')
           .map((finding) => finding.ruleId),
       ).map((ruleId) => targetKey('accessibility', test, viewport, ruleId)));
@@ -163,9 +163,10 @@ const accessibilityAnalyzer: CategoryAnalyzer = {
     return targets.map((target) => {
       const results = new TestResultsModel(input.testResults)
         .successfulMeasurementsForStage(stageIds.visreg, isVisregResult)
-        .filter((entry) => entry.matchesTarget(target));
+        .filter((entry) => entry.matchesTarget(target))
+        .flatMap(({ measurement }) => measurement.accessibility ?? []);
       assertMeasurementsExistForTarget(results, target);
-      const findings = results.flatMap(({ measurement }) => measurement.accessibility.findings
+      const findings = results.flatMap((accessibility) => accessibility.findings
         .filter((finding) => finding.ruleId === target.subject));
       return createTargetEvaluationAtCommit(target, input.commitSha!, findings.some((finding) => (
         finding.status === 'new'
@@ -175,10 +176,10 @@ const accessibilityAnalyzer: CategoryAnalyzer = {
         experimentViolationCount: findings.filter((finding) => finding.experiment).length,
         experimentNodeCount: findings.reduce((count, finding) => count + (finding.experiment?.nodes.length ?? 0), 0),
         impact: findings[0]?.impact ?? null,
-      }, unique(results.flatMap(({ measurement }) => strings([
-        measurement.accessibility.comparisonArtifactHref,
-        measurement.accessibility.control.rawArtifactHref,
-        measurement.accessibility.experiment.rawArtifactHref,
+      }, unique(results.flatMap((accessibility) => strings([
+        accessibility.comparisonArtifactHref,
+        accessibility.control.rawArtifactHref,
+        accessibility.experiment.rawArtifactHref,
       ]))));
     });
   },

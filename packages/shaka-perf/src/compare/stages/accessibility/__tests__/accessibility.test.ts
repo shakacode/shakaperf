@@ -203,7 +203,6 @@ describe('accessibility compare classification', () => {
         disableRules: [],
         includeRules: null,
       },
-      failOnViolation: true,
       findings: compareScans(control, experiment),
       summary: summarizeFindings([], control, experiment),
     });
@@ -260,7 +259,7 @@ describe('accessibility scan on the visreg page', () => {
 
   it('compares the scans of both pages', async () => {
     mockAxeAnalyze.mockResolvedValueOnce(ok).mockResolvedValueOnce(missingLabel);
-    const scanner = createVisregPageScanner(fakeContext());
+    const scanner = createVisregPageScanner(fakeContext(), { tags: ['wcag2a'], disableRules: [] });
     await scanner.inspectPage(fakePage(), true);
     await scanner.inspectPage(fakePage(), false);
 
@@ -272,7 +271,7 @@ describe('accessibility scan on the visreg page', () => {
 
   it('keeps the scans of the last visreg attempt', async () => {
     mockAxeAnalyze.mockResolvedValueOnce(ok).mockResolvedValueOnce(missingLabel);
-    const scanner = createVisregPageScanner(fakeContext());
+    const scanner = createVisregPageScanner(fakeContext(), { tags: ['wcag2a'], disableRules: [] });
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await scanner.inspectPage(fakePage(), true);
       await scanner.inspectPage(fakePage(), false);
@@ -289,14 +288,14 @@ describe('accessibility scan on the visreg page', () => {
       return ok;
     });
 
-    await createVisregPageScanner(fakeContext()).inspectPage(page, true);
+    await createVisregPageScanner(fakeContext(), { tags: ['wcag2a'], disableRules: [] }).inspectPage(page, true);
 
     expect(mockAxeAnalyze).toHaveBeenCalledTimes(1);
   });
 
   it('fails visreg when a page cannot be scanned', async () => {
     mockAxeAnalyze.mockRejectedValue(new Error('page closed'));
-    const scanner = createVisregPageScanner(fakeContext());
+    const scanner = createVisregPageScanner(fakeContext(), { tags: ['wcag2a'], disableRules: [] });
 
     await expect(scanner.inspectPage(fakePage(), true)).rejects.toThrow('page closed');
     await expect(scanner.compare()).rejects.toThrow('without an accessibility scan');
@@ -304,7 +303,7 @@ describe('accessibility scan on the visreg page', () => {
 
   it('marks bot-blocked sides and suppresses accessibility deltas', async () => {
     mockAxeAnalyze.mockResolvedValue(missingLabel);
-    const scanner = createVisregPageScanner(fakeContext());
+    const scanner = createVisregPageScanner(fakeContext(), { tags: ['wcag2a'], disableRules: [] });
     await scanner.inspectPage(fakePage(), true);
     await scanner.inspectPage(fakePage({ title: 'Just a moment...', html: '<main>__cf_chl challenge-platform</main>' }), false);
 

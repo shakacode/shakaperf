@@ -67,11 +67,12 @@ export interface VisregArtifact {
 
 export interface VisregResult {
   screenshots: VisregArtifact[];
-  accessibility: AccessibilityCompareResult;
+  /** null when `visreg.accessibility` is 'disabled'. */
+  accessibility: AccessibilityCompareResult | null;
 }
 
 export interface VisregStageConfig
-  extends Omit<VisregConfig, 'viewports' | 'screenshotQuality' | 'screenshotDownScale'> {
+  extends Omit<VisregConfig, 'viewports' | 'screenshotQuality' | 'screenshotDownScale' | 'accessibility'> {
   readonly testPathPattern?: string | undefined;
 }
 
@@ -117,7 +118,9 @@ export function createVisregStage(config: VisregStageConfig): Stage<VisregResult
         null,
         createElement(ProblemSection, { category: 'visreg' }, createElement(VisregArtifactView, { measurements })),
         createElement(ProblemSection, { category: 'accessibility' }, createElement(AccessibilityCompareArtifactView, {
-          measurements: measurements.map((entry) => ({ ...entry, measurement: entry.measurement.accessibility })),
+          measurements: measurements.flatMap((entry) => (
+            entry.measurement.accessibility ? [{ ...entry, measurement: entry.measurement.accessibility }] : []
+          )),
         })),
       );
     },

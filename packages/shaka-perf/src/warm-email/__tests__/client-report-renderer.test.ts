@@ -474,7 +474,6 @@ function accessibilityResultFixture(url: string, a11y: A11yFixture): Accessibili
   return {
     scans: [scan],
     totalViolations: violations.length,
-    failOnViolation: true,
     effectiveConfig: { tags: [], disableRules: [], includeRules: null },
   };
 }

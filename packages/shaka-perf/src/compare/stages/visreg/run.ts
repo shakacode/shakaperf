@@ -72,7 +72,8 @@ export async function runVisregUnit(
   // rebuild the path: doing so is what let burn drift the engine's output away
   // from where we read it back.
   const unitArtifactsDir = ctx.artifacts.dir;
-  const accessibility = createVisregPageScanner(ctx);
+  const { accessibility } = ctx.config.visreg;
+  const scanner = accessibility === 'disabled' ? null : createVisregPageScanner(ctx, accessibility);
   const configPath = writeTempVisregConfig(visregConfig, unitArtifactsDir);
 
   try {
@@ -87,7 +88,7 @@ export async function runVisregUnit(
       comparisonCountsBySelector,
       incrementVisualRoundCounts,
       // A kept-open page stays as the test left it, for the person inspecting it.
-      inspectPage: ctx.runtime.keepBrowserOpen ? undefined : accessibility.inspectPage,
+      inspectPage: ctx.runtime.keepBrowserOpen ? undefined : scanner?.inspectPage,
       skipMissingSelectors: ctx.runtime.skipMissingSelectors,
       captureFailure: async (err, page, isControl) => {
         const media = await captureFailureScreenshot(
@@ -109,7 +110,7 @@ export async function runVisregUnit(
     // Never finishing is what keeps the browser — and so the run — alive.
     // AFTER the artifacts are read, so screenshots and diffs are still written.
     if (ctx.runtime.keepBrowserOpen) await new Promise<never>(() => {});
-    return { screenshots, accessibility: await accessibility.compare() };
+    return { screenshots, accessibility: scanner && await scanner.compare() };
   } catch (err) {
     const message = (err as Error).message || String(err);
     console.error(chalk.red(`visreg engine error: ${message}`));

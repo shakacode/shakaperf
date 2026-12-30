@@ -52,9 +52,7 @@ describe('auditMachineReportMeta', () => {
     const pipeline = createAuditPipeline({
       parallelism: 1,
       accessibility: {
-        tags: [],
-        disableRules: [],
-        failOnViolation: true,
+        accessibility: { tags: [], disableRules: [] },
         playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
       },
       agentReadiness: { enabled: false, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 } },

@@ -48,7 +48,7 @@ const compare: Example[] = [
 const audit: Example[] = [
   { stage: stageIds.audit, measurement: { metrics: [{ label: 'LCP', group: 'vitals', display: '1 s' }] },
     heading: '.report-section--nested > .report-section__head .report-section__title' },
-  { stage: stageIds.accessibility, measurement: { totalViolations: 1, failOnViolation: true,
+  { stage: stageIds.accessibility, measurement: { totalViolations: 1,
     effectiveConfig: config, scans: [{ viewportLabel: 'desktop', viewport: DESKTOP_VIEWPORT,
       url: 'http://control.test', screenshot: { width: 240, height: 160, imageHref: IMAGE },
       violations: [violation] }] }, heading: '.stage-section__head' },

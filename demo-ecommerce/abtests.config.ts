@@ -94,10 +94,6 @@ export default defineConfig({
     mismatchThreshold: 0.1,
   },
 
-  accessibility: {
-    failOnViolation: false,
-  },
-
   perf: {
     // No `viewports` — perf inherits shared.viewports (desktop + phone).
     // `formFactor` and `screenEmulation` are NOT set here — the viewport

@@ -324,12 +324,11 @@ function accessibilityChips(entries: ChipStageResults<VisregResult>): ChipDescri
     });
   }
   if (summary.new > 0) {
-    const failOnViolation = entries.some((entry) => entry.measurement.accessibility.failOnViolation);
     chips.push({
-      tag: failOnViolation ? 'accessibility regression' : 'accessibility finding',
+      tag: 'accessibility regression',
       text: `accessibility: ${summary.new} new in experiment`,
-      color: failOnViolation ? 'red' : 'purple',
-      sortingWeight: failOnViolation ? 12 : 24,
+      color: 'red',
+      sortingWeight: 12,
       tooltip: impactTooltip('New accessibility findings', summary.newByImpact),
     });
   }
@@ -415,7 +414,8 @@ function combineAccessibilitySummaries(
     changedByImpact: {},
   };
   for (const entry of entries) {
-    const summary = entry.measurement.accessibility.summary;
+    const summary = entry.measurement.accessibility?.summary;
+    if (!summary) continue;
     out.new += summary.new;
     out.fixed += summary.fixed;
     out.changed += summary.changed;
