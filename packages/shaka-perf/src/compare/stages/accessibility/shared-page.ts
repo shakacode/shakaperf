@@ -42,6 +42,8 @@ export function scanVisregPageForAccessibility(
   return async (page, isControl) => {
     const side: AccessibilityCompareSide = isControl ? 'control' : 'experiment';
     try {
+      // Visreg leaves the page scrolled, which draws a sticky header over the content.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       const result = await scanLoadedPage(scanCtx, page, effectiveAccessibilityConfig(ctx), {
         url: isControl ? ctx.controlURL : ctx.experimentURL,
         screenshotFilename: `${side}-accessibility-screenshot.png`,
