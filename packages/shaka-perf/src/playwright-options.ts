@@ -24,6 +24,8 @@ import type { AbTestsConfig, PlaywrightOptions } from './config';
  * Visibility is NOT here: `headless` is not a config field, and every launcher
  * takes `headed` as its own argument.
  *
+ * `accessibility` is `audit`'s scan; `compare` resolves its scan as `visreg`.
+ *
  * The stages that reuse one browser per worker slot (accessibility,
  * agent-readiness) launch that browser from the FILE-level config — launch
  * options (`browser`/`args`) can't vary once the browser is up.

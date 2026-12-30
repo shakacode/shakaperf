@@ -125,6 +125,16 @@ function expectSelection(
 }
 
 describe('bisect report selection', () => {
+  it('tells visual and accessibility regressions apart though visreg owns both stages', () => {
+    const reportStages = pipelineStagesForReport('compare', comparePipelineConfig());
+    const visible = new Set(reportStages.map((stage) => stage.name));
+
+    expect([...stageNamesForCategories(reportStages, visible, new Set(['accessibility'] as const))])
+      .toEqual([stageIds.accessibility]);
+    expect([...stageNamesForCategories(reportStages, visible, new Set(['visreg'] as const))])
+      .toEqual([stageIds.visreg]);
+  });
+
   it('keeps both report stages owned by a perf commit category', () => {
     const reportStages = pipelineStagesForReport('compare', comparePipelineConfig())
       .filter((stage) => stage.name === stageIds.perf || stage.name === stageIds.perfLowNoise);

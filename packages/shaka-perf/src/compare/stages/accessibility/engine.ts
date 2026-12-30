@@ -18,6 +18,7 @@ import {
   launchAccessibilityBrowser,
   scanAccessibilityPage,
 } from '../../../audit/stages/accessibility/scan';
+import { effectiveAccessibilityConfig, readSharedPageScan, saveSideScan } from './shared-page';
 import { StageFailureError } from '../../../stage/stage-failure';
 import { formatLogPrefix } from '../../../pipeline/log-prefix-format';
 import { withLogPrefix } from '../../../visreg/core/util/testContext';
@@ -53,6 +54,8 @@ export async function runAccessibilityCompareStage(
   workerPool: WorkerPool,
   config: AccessibilityStageConfig,
 ): Promise<AccessibilityCompareResult> {
+  const shared = await readSharedPageScan(ctx);
+  if (shared) return compareSides(ctx, shared.control, shared.experiment);
   return workerPool.submit(async (state) => {
     const slot = workerPool.getWorkerState<AccessibilityCompareSlotState>(
       state,
@@ -70,12 +73,20 @@ async function scanAccessibilityComparison(
   browser: Browser,
   config: AccessibilityStageConfig,
 ): Promise<AccessibilityCompareResult> {
-  const acc = ctx.config.accessibility;
-  const effective = { tags: acc.tags, disableRules: acc.disableRules, includeRules: acc.includeRules ?? null };
+  const effective = effectiveAccessibilityConfig(ctx);
   const [control, experiment] = await Promise.all([
     scanSide(ctx, browser, effective, config, 'control', ctx.controlURL),
     scanSide(ctx, browser, effective, config, 'experiment', ctx.experimentURL),
   ]);
+  return compareSides(ctx, control, experiment);
+}
+
+async function compareSides(
+  ctx: TestContext,
+  control: AccessibilitySideScan,
+  experiment: AccessibilitySideScan,
+): Promise<AccessibilityCompareResult> {
+  const effective = effectiveAccessibilityConfig(ctx);
   const findings = control.blocked || experiment.blocked
     ? []
     : compareScans(control, experiment);
@@ -88,7 +99,7 @@ async function scanAccessibilityComparison(
       includeRules: effective.includeRules,
     },
     // Per-test effective, like tags/disableRules/includeRules above.
-    failOnViolation: acc.failOnViolation,
+    failOnViolation: ctx.config.accessibility.failOnViolation,
     findings,
     summary: summarizeFindings(findings, control, experiment),
   });
@@ -128,6 +139,7 @@ async function scanSideUnprefixed(
     const result = await scanAccessibilityPage(ctx, browser, effective, config, {
       url,
       isControl: side === 'control',
+      testType: 'visreg',
       screenshotFilename: `${side}-accessibility-screenshot.png`,
       captureFailure: async ({ page }) => ({
         media: await captureAccessibilityFailureMedia(
@@ -137,27 +149,7 @@ async function scanSideUnprefixed(
         ),
       }),
     });
-    const rawFilename = `${side}-accessibility-report.json`;
-    const rawArtifactHref = await ctx.artifacts.writeJson(rawFilename, {
-      side,
-      testName: ctx.test.name,
-      url: result.url,
-      blocked: result.blocked,
-      effectiveConfig: {
-        tags: effective.tags,
-        disableRules: effective.disableRules,
-        includeRules: effective.includeRules,
-      },
-      axe: result.axeResults,
-    });
-    return {
-      side,
-      url: result.url,
-      rawArtifactHref,
-      screenshot: result.screenshot,
-      violations: result.violations,
-      blocked: result.blocked,
-    };
+    return await saveSideScan(ctx, side, result);
   } catch (err) {
     // Unwrapped so the report names the real cause, and re-wrapped as a stage
     // failure only when there is a screenshot to attach — like the audit stage.

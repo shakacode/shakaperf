@@ -33,7 +33,7 @@ export type CaptureScreenshotFn = (
 ) => Promise<Buffer | null>;
 
 /** Injected collaborators — defaulted to the real implementations; overridden in tests. */
-export interface CompareAttemptsDeps extends Pick<VisregRunRuntime, 'incrementVisualRoundCounts' | 'captureFailure'> {
+export interface CompareAttemptsDeps extends Pick<VisregRunRuntime, 'incrementVisualRoundCounts' | 'captureFailure' | 'inspectPage'> {
   captureScreenshot: CaptureScreenshotFn;
   createSide?: CreateSideFn;
   preparePage?: PreparePageFn;
@@ -89,6 +89,7 @@ interface CaptureComparisonSideParams {
   preparePage: PreparePageFn;
   captureScreenshot: CaptureScreenshotFn;
   captureFailure?: NonNullable<CompareAttemptsDeps['captureFailure']>;
+  inspectPage?: CompareAttemptsDeps['inspectPage'];
 }
 
 /**
@@ -143,6 +144,7 @@ async function captureComparisonSide(
     }
 
     assertConsoleClean(side.context);
+    await params.inspectPage?.(side.page, isControl);
 
     return captures;
   });
@@ -252,6 +254,7 @@ export async function runCompareAttempts(
       preparePage,
       captureScreenshot,
       captureFailure: deps.captureFailure,
+      inspectPage: attempt === 0 ? deps.inspectPage : undefined,
     };
     const captureSide = (url: string, isControl: boolean) =>
       withLogPrefix(

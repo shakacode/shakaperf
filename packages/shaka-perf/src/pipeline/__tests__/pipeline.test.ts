@@ -554,7 +554,7 @@ describe('runPipeline', () => {
         visualComparisonCount: attempts, visualComparisonLimit: 3 }], metadata: {} };
     };
     const test: AbTestDefinition = { ...frozenTest, config: { visreg: { viewports: ['desktop'], compareRetries: 2 } } };
-    const result = await runWithFrozenTest({ tests: [test], categories: 'visreg', skipReport: true }, selected);
+    const result = await runWithFrozenTest({ tests: [test], stages: 'visreg', skipReport: true }, selected);
     expect(result.testResults[0]!.chips).toEqual([expect.objectContaining({
       tag: 'visual change', text: 'visual change: 1 diff',
       tooltip: attempts === undefined ? 'Screenshots still differ.'
@@ -573,7 +573,7 @@ describe('runPipeline', () => {
       })), metadata: {} };
     };
     const test: AbTestDefinition = { ...frozenTest, config: { visreg: { viewports: ['desktop'] } } };
-    const result = await runWithFrozenTest({ tests: [test], categories: 'visreg', skipReport: true }, selected);
+    const result = await runWithFrozenTest({ tests: [test], stages: 'visreg', skipReport: true }, selected);
     expect(result.testResults[0]!.chips).toEqual([expect.objectContaining({
       tag: 'visreg unstable', text: `visreg unstable (matched after ${retries + 1} comparisons)`,
     })]);

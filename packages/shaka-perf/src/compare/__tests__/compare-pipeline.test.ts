@@ -62,8 +62,8 @@ describe('compare accessibility pipeline integration', () => {
       });
   });
 
-  it('registers accessibility as a first-class compare category and stage', () => {
-    expect(comparePipelineMetadata.categories).toEqual(['visreg', 'perf', 'accessibility']);
+  it('runs accessibility as a stage of the visreg category', () => {
+    expect(comparePipelineMetadata.categories).toEqual(['visreg', 'perf']);
     expect(comparePipelineMetadata.stages).toEqual([
       'visreg',
       'perf-warmup',

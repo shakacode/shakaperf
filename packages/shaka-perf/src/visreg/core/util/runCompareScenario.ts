@@ -85,10 +85,10 @@ async function processCompareView (
   // retry rebuilds fresh, isolated sides the same way (see runCompareAttempts).
   // Per-selector cross-matching and crash-resume live in there too; it hands
   // back one outcome per selector for us to turn into a report entry.
-  const { comparisonCountsBySelector, incrementVisualRoundCounts, captureFailure } = runtime;
+  const { comparisonCountsBySelector, incrementVisualRoundCounts, captureFailure, inspectPage } = runtime;
   const resumedComparisons = comparisonCountsBySelector.size > 0;
   const outcomes = await runCompareAttempts(
-    { incrementVisualRoundCounts, captureFailure, captureScreenshot },
+    { incrementVisualRoundCounts, captureFailure, captureScreenshot, inspectPage },
     { browser, config, viewport, scenario, scenarioLabelSafe, pixelmatchThreshold },
   );
 

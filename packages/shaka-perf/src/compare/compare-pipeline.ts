@@ -39,7 +39,7 @@ import { pairedBenchmarkParallelism } from './stages/shared/runtime';
 
 export const comparePipelineMetadata = {
   description: 'Run visreg + perf + accessibility stages side-by-side and produce a unified A/B report.',
-  categories: ['visreg', 'perf', 'accessibility'],
+  categories: ['visreg', 'perf'],
   stages: [
     stageIds.visreg,
     stageIds.perfWarmup,
@@ -99,7 +99,7 @@ export function comparePipelineConfigFromAbTests(
     perfPlotTitle: config.perf.plotTitle,
     accessibility: {
       ...config.accessibility,
-      playwrightOptions: resolvePlaywrightOptions(config, 'accessibility'),
+      playwrightOptions: resolvePlaywrightOptions(config, 'visreg'),
     },
   };
 }

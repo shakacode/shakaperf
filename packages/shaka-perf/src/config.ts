@@ -184,7 +184,8 @@ export const SharedConfigSchema = z
      * Labels (from `shared.viewportDefinitions`) that every category runs at
      * unless it sets its own `viewports`. This is the one place to change the
      * breakpoints for a whole run; `visreg.viewports` / `perf.viewports` /
-     * `audit.viewports` / `accessibility.viewports` override it per category,
+     * `audit.viewports` override it per category (`compare` scans accessibility
+     * at visreg's viewports, `audit` at `accessibility.viewports` or its own),
      * and a per-test `config.<category>.viewports` overrides that.
      *
      * A per-test `config.shared.viewports` narrows every category the test
@@ -337,7 +338,8 @@ export const AuditConfigSchema = z
 
 export const AccessibilityConfigSchema = z
   .object({
-    // Unset means "whatever `shared.viewports` says".
+    // `audit` only: `compare` scans visreg's page, at visreg's viewports.
+    // Unset means "whatever `audit` runs at".
     viewports: categoryViewportLabels(),
     // axe tags are category labels, not a hierarchy: `best-practice` does not
     // include WCAG rules, and WCAG AA tags do not include A tags.
@@ -421,24 +423,26 @@ interface ViewportLabelSources {
   accessibility: { viewports?: readonly string[] };
 }
 
-const VIEWPORT_LABEL_SECTION: Record<TestType, keyof Omit<ViewportLabelSources, 'shared'>> = {
-  visreg: 'visreg',
-  perf: 'perf',
-  audit: 'audit',
-  accessibility: 'accessibility',
+// First section with a list wins, then `shared.viewports`.
+const VIEWPORT_LABEL_SECTIONS: Record<TestType, readonly (keyof Omit<ViewportLabelSources, 'shared'>)[]> = {
+  visreg: ['visreg'],
+  perf: ['perf'],
+  audit: ['audit'],
+  // An audit scan at a viewport the audit skips would put a row with no audit in the client report.
+  accessibility: ['accessibility', 'audit'],
   // Coverage rides along with the visreg run, so it runs at visreg's viewports.
-  code_coverage: 'visreg',
+  code_coverage: ['visreg'],
 };
 
 function viewportLabelsForCategory(
   config: ViewportLabelSources,
   category: TestType,
 ): readonly [section: string, labels: readonly string[]] {
-  const section = VIEWPORT_LABEL_SECTION[category];
-  const labels = config[section].viewports;
-  return labels === undefined
-    ? ['shared', config.shared.viewports]
-    : [section, labels];
+  for (const section of VIEWPORT_LABEL_SECTIONS[category]) {
+    const labels = config[section].viewports;
+    if (labels !== undefined) return [section, labels];
+  }
+  return ['shared', config.shared.viewports];
 }
 
 export const AbTestsConfigSchema = z

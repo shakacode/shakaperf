@@ -14,7 +14,7 @@ abTest(name: string, {
   startingPath: string,              // Path both sides navigate to. Test names must not contain commas.
   experimentPathOverride?: string,   // Experiment side navigates here instead (renamed routes);
                                      // control always uses startingPath
-  testTypes?: ('visreg' | 'perf' | 'accessibility' | 'audit')[],
+  testTypes?: ('visreg' | 'perf' | 'audit')[],  // compare scans accessibility wherever visreg runs
                                      // Omitted = every category. 'audit' is always
                                      // auto-added to explicit lists.
 
@@ -63,7 +63,7 @@ abTest(name: string, {
   // page: Playwright Page — all interactions and waits go here
   // isControl: true on the control server, false on experiment
   // viewport: { label, width, height, formFactor, deviceScaleFactor }
-  // testType: 'visreg' | 'perf' | 'accessibility' | 'audit'
+  // testType: 'visreg' | 'perf' | 'accessibility' (audit only) | 'audit'
   // annotate: label the next step — failures report "Failed while <label>"
 })
 ```

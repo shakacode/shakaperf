@@ -24,6 +24,7 @@ import {
   testPathPatternForSingleTest,
 } from '../shared/runtime';
 import type { VisregResult, VisregStageConfig } from '../visreg';
+import { scanVisregPageForAccessibility } from '../accessibility/shared-page';
 import { readVisregArtifacts } from './artifacts';
 import { replacePngsWithWebp } from './webp-screenshots';
 
@@ -84,6 +85,7 @@ export async function runVisregUnit(
     }, {
       comparisonCountsBySelector,
       incrementVisualRoundCounts,
+      inspectPage: scanVisregPageForAccessibility(ctx),
       captureFailure: async (err, page, isControl) => {
         const media = await captureFailureScreenshot(
           ctx.artifacts,

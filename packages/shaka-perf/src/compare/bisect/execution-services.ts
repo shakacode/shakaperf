@@ -40,7 +40,7 @@ import {
 } from './run-candidate';
 import { filterFrozenTests } from './test-selection';
 import { writeBadRefTestsAtomic } from './state';
-import type { BisectCategory, BisectSession } from './types';
+import { bisectCategoryForStage, type BisectCategory, type BisectSession } from './types';
 import {
   writePreparedRepairArtifacts,
   type PreparedBisectRepairArtifact,
@@ -295,13 +295,16 @@ class CandidateCompareRunner implements CandidateComparison {
       artifactRoot: path.join(this.options.resultsDirectory, 'commits', request.sha),
       testPathPattern: this.options.config.shared.testPathPattern,
     }));
+    const requested = new Set<string>(request.categories);
     const result = await runPipeline(pipeline, {
       cwd: this.options.cwd,
       config: this.options.config,
       tests: filterFrozenTests(this.options.frozenTests, this.options.cwd, request.tests),
       controlURL: this.options.controlURL,
       experimentURL: this.options.experimentURL,
-      categories: [...request.categories],
+      stages: pipeline.stages
+        .filter((stage) => requested.has(bisectCategoryForStage(stage)))
+        .map((stage) => stage.name),
       skipReport: true,
       headed: this.options.headed,
     });

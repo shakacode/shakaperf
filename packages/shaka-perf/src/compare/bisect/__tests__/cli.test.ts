@@ -90,7 +90,7 @@ describe('bisect command', () => {
       }
     }
 
-    expect(compare.opts().categories).toBe('visreg,perf,accessibility');
+    expect(compare.opts().categories).toBe('visreg,perf');
     expect(bisect.opts().categories).toBeUndefined();
   });
 
@@ -175,14 +175,14 @@ describe('bisect command', () => {
       'bisect',
       'good-ref',
       'bad-ref',
-      '--categories', 'accessibility',
+      '--categories', 'visreg',
       '--reuse-current-results',
       '--dry-run',
       '--validate-good-ref',
     ], { from: 'user' });
 
     expect(run).toHaveBeenCalledWith('good-ref', 'bad-ref', expect.objectContaining({
-      categories: 'accessibility',
+      categories: 'visreg',
       reuseCurrentResults: true,
       dryRun: true,
       validateGoodRef: true,
@@ -388,9 +388,10 @@ describe('bisect command', () => {
       subject: 'link-name',
       firstBadSha: 'plain-sha',
     };
+    let selectedCategories: readonly string[] = [];
     try {
       await runCompareBisectFromCli('good', 'merge-sha', {
-        configPath: '/tmp/abtests.config.ts', categories: 'accessibility',
+        configPath: '/tmp/abtests.config.ts', categories: 'visreg',
       }, {
         loadConfig: async () => ({}),
         parseConfig: () => ({
@@ -399,7 +400,9 @@ describe('bisect command', () => {
         }) as AbTestsConfig,
         resolveTwinServers: () => ({}) as never,
         loadFrozenTests: async () => [],
-        run: async () => ({
+        run: async (options) => {
+          selectedCategories = options.selectedCategories;
+          return ({
           ...completedSession(),
           compatibility: {
             ...completedSession().compatibility,
@@ -428,14 +431,16 @@ describe('bisect command', () => {
               },
             },
           },
-        }),
+          });
+        },
       });
     } finally {
       consoleLog.mockRestore();
     }
 
+    expect(selectedCategories).toEqual(['visreg', 'accessibility']);
     expect(output).toContain(
-      'shaka-perf bisect --categories accessibility --resume --investigate-merges',
+      'shaka-perf bisect --categories visreg --resume --investigate-merges',
     );
     expect(output).toEqual(expect.arrayContaining([
       'Regressions by commit:',

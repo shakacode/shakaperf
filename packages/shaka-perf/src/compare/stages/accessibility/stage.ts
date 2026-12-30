@@ -28,7 +28,7 @@ import { AccessibilityCompareArtifactView, accessibilityCompareRows } from './re
 
 export class AccessibilityCompareStage implements Stage<AccessibilityCompareResult> {
   readonly measuresApplication = true;
-  readonly category = 'accessibility';
+  readonly category = 'visreg';
   readonly name = stageIds.accessibility;
   readonly label = 'Accessibility';
   readonly description = 'Scan control and experiment with axe and classify accessibility changes.';
@@ -47,8 +47,6 @@ export class AccessibilityCompareStage implements Stage<AccessibilityCompareResu
   }
 
   applies(_test: AbTestDefinition, _viewport: Viewport): boolean {
-    // Opting a test out of accessibility is testTypes-owned (omit
-    // 'accessibility'); there is no per-test skip flag.
     return true;
   }
 

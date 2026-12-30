@@ -12,6 +12,49 @@ version being released and updates the "Current version" line at the bottom.
 
 ---
 
+## Unreleased
+
+### Accessibility is part of `visreg` in `compare` and `bisect`
+
+`compare` now runs the accessibility scan on the page visreg has just
+photographed, instead of loading the page again. Wherever visreg runs, the scan
+runs: same tests, same viewports, same `visreg.playwrightOptions`.
+
+**`testTypes` no longer accepts `'accessibility'`.** Loading such a test fails.
+Drop it:
+
+```diff
+- testTypes: ['visreg', 'accessibility'],
++ testTypes: ['visreg'],
+```
+
+A test that listed only `'accessibility'` must list `'visreg'` instead, and gets
+screenshots too.
+
+**`--categories accessibility` is an error in `compare` and `bisect`.** Use
+`--categories visreg`. To run only the scan in `compare`, use
+`--stages accessibility`; to run only screenshots, use
+`--skip-stages accessibility`. `audit --categories accessibility` still works.
+
+**The test body and `beforeNavigate` get `testType: 'visreg'`.** In `compare`
+nothing passes `'accessibility'` any more, so a branch on it silently stops
+running. Move that code into the `'visreg'` branch; what it opens then also
+shows in the screenshots:
+
+```diff
+- if (testType === 'accessibility') await page.click('#open-menu');
++ if (testType === 'visreg') await page.click('#open-menu');
+```
+
+**Tests with `testTypes: ['visreg']` are now scanned**, in `compare` and in
+`audit`. New findings fail the run. To report them without failing, set
+`accessibility: { failOnViolation: false }`, in `abtests.config.ts` or in one
+test's `config`. `audit` also scans tests with `testTypes: ['perf']`.
+
+**`accessibility.viewports` only affects `audit`.** `compare` scans at visreg's
+viewports. When it is unset, `audit` now scans at `audit.viewports`, then
+`shared.viewports`; it used to skip `audit.viewports`.
+
 ## 0.7.21 — 2026-12-29
 
 ### Visual diff screenshots are saved as WebP, not PNG

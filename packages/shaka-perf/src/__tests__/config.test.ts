@@ -150,9 +150,9 @@ describe('shared.viewports as the per-category default', () => {
   });
 
   it('rejects the same shared.viewports once a category falls back to it', () => {
-    const { accessibility: _dropped, ...withAccessibilityUnset } = everyCategoryPinnedToTablet;
+    const { perf: _dropped, ...withPerfUnset } = everyCategoryPinnedToTablet;
 
-    expect(() => buildAbTestsConfig(baseConfig(withAccessibilityUnset)))
+    expect(() => buildAbTestsConfig(baseConfig(withPerfUnset)))
       .toThrow('shared.viewports: unknown viewport label "desktop"');
   });
 });

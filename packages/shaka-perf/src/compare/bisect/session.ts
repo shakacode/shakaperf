@@ -102,7 +102,7 @@ import {
   verifyPersistedRepairArtifacts,
   type PreparedBisectRepairArtifact,
 } from './repair-artifacts';
-import type { BisectRepair } from './types';
+import { COMPARE_CATEGORY_FOR_BISECT, type BisectRepair } from './types';
 import { installCommitRun } from './commit-run-state';
 import {
   ConfiguredBisectRepairRuntime,
@@ -1398,7 +1398,8 @@ function parseCategories(input: string | string[] | undefined): BisectCategory[]
       throw new Error(`Unknown bisect category "${category}"`);
     }
   }
-  return categories as BisectCategory[];
+  return (Object.keys(COMPARE_CATEGORY_FOR_BISECT) as BisectCategory[])
+    .filter((category) => categories.includes(COMPARE_CATEGORY_FOR_BISECT[category]));
 }
 
 function printBisectSummary(
@@ -1455,7 +1456,8 @@ function printBisectSummary(
   if (hasUninvestigatedMerge) {
     console.log(
       `shaka-perf bisect --categories ` +
-      `${session.compatibility.effective.categories.join(',')} --resume --investigate-merges`,
+      `${unique(session.compatibility.effective.categories.map((category) => COMPARE_CATEGORY_FOR_BISECT[category])).join(',')} ` +
+      '--resume --investigate-merges',
     );
   }
 }

@@ -71,7 +71,7 @@ abTest(
   'Menu page',
   {
     startingPath: '/menus/dinner-menu',
-    testTypes: ['perf', 'visreg', 'accessibility'],
+    testTypes: ['perf', 'visreg'],
     visregSelectors: ['viewport'],
     config: {
       accessibility: { viewports: TALL },
@@ -446,7 +446,7 @@ Shaka-perf is not meant to hunt edge cases. If you are trying to achieve 100% co
 ```typescript
 abTest('Close item dialog', {
   startingPath: '/menus/dinner-menu',
-  testTypes: ['visreg', 'accessibility', 'perf'],
+  testTypes: ['visreg', 'perf'],
   visregSelectors: ['viewport'],
 }, async ({ page }) => {
   await page.getByRole('button', { name: /Curly Fries/ }).first().click();
@@ -463,7 +463,7 @@ abTest('Close item dialog', {
 ```typescript
 abTest('Item dialog', {
   startingPath: '/menus/dinner-menu',
-  testTypes: ['visreg', 'accessibility', 'perf'],
+  testTypes: ['visreg', 'perf'],
   visregSelectors: ['viewport'],
 }, async ({ page }) => {
   await page.getByRole('button', { name: /Curly Fries/ }).first().click();

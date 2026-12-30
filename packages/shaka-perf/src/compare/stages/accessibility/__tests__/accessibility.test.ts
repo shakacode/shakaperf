@@ -5,6 +5,10 @@
  * License in LICENSE.md.
  */
 
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+
 const mockChromiumLaunch = jest.fn();
 const mockFirefoxLaunch = jest.fn();
 const mockWebkitLaunch = jest.fn();
@@ -54,6 +58,8 @@ const TEST_STAGE_CONFIG: AccessibilityStageConfig = {
   playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
 };
 import { collectFilterOptions, isFindingVisible, primaryCompareTags } from '../report';
+import { scanVisregPageForAccessibility } from '../shared-page';
+import { ArtifactScope } from '../../../../pipeline/artifact-store';
 import { AccessibilityCompareStage } from '../stage';
 import { StageFailureError } from '../../../../stage/stage-failure';
 import type { AccessibilityCompareFinding, AccessibilitySideScan } from '../types';
@@ -187,7 +193,7 @@ describe('accessibility compare classification', () => {
     }])).not.toBeNull();
   });
 
-  it('applies to every test — opting out is testTypes-owned', () => {
+  it('applies to every test visreg runs', () => {
     const stage = new AccessibilityCompareStage(TEST_STAGE_CONFIG);
 
     expect(stage.applies({
@@ -427,6 +433,69 @@ describe('accessibility compare engine', () => {
       height: 80,
       imageHref: 'checkout-desktop/artifacts/control-accessibility-screenshot.png',
     });
+  });
+});
+
+describe('accessibility scan on the visreg page', () => {
+  let root: string;
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-a11y-'));
+    mockChromiumLaunch.mockReset();
+    mockAxeAnalyze.mockReset();
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  function sharedContext(selectedStages: string[]): TestContext {
+    const artifacts = new ArtifactScope(root, root);
+    return {
+      ...fakeContext({ selectedStages }),
+      artifacts,
+      priorStageArtifactScope: () => artifacts,
+    };
+  }
+
+  async function visregPages() {
+    const browser = fakeBrowser();
+    for (let i = 0; i < 2; i += 1) {
+      const context = await browser.newContext();
+      await context.newPage();
+      await context.newPage();
+    }
+    return browser.pages as Record<'control' | 'experiment', never>;
+  }
+
+  it('is reused by the accessibility stage without launching a browser', async () => {
+    mockAxeAnalyze.mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
+    const ctx = sharedContext(['visreg', 'accessibility']);
+    const inspect = scanVisregPageForAccessibility(ctx)!;
+    const pages = await visregPages();
+    await Promise.all([inspect(pages.control, true), inspect(pages.experiment, false)]);
+
+    const result = await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
+
+    expect(result.control.rawArtifactHref).toBe('control-accessibility-report.json');
+    expect(mockChromiumLaunch).not.toHaveBeenCalled();
+  });
+
+  it('leaves the accessibility stage to load its own page when one side fails to scan', async () => {
+    mockAxeAnalyze
+      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
+      .mockRejectedValueOnce(new Error('page closed'))
+      .mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
+    mockChromiumLaunch.mockResolvedValue(fakeBrowser());
+    const ctx = sharedContext(['visreg', 'accessibility']);
+    const inspect = scanVisregPageForAccessibility(ctx)!;
+    const pages = await visregPages();
+    await inspect(pages.control, true);
+    await expect(inspect(pages.experiment, false)).resolves.toBeUndefined();
+
+    await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
+
+    expect(mockChromiumLaunch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not happen when the accessibility stage is not selected', () => {
+    expect(scanVisregPageForAccessibility(sharedContext(['visreg']))).toBeUndefined();
   });
 });
 

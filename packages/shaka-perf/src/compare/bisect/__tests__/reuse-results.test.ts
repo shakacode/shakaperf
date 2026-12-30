@@ -67,7 +67,6 @@ describe('reusable compare results', () => {
       viewports: {
         visreg: [DESKTOP_VIEWPORT],
         perf: [DESKTOP_VIEWPORT],
-        accessibility: [DESKTOP_VIEWPORT],
       },
     });
 
@@ -94,7 +93,6 @@ describe('reusable compare results', () => {
       viewports: {
         visreg: [DESKTOP_VIEWPORT],
         perf: [DESKTOP_VIEWPORT],
-        accessibility: [DESKTOP_VIEWPORT],
       },
     })).toThrow(/no persisted perf outcomes.*compare-results/i);
   });

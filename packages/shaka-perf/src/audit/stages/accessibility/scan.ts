@@ -64,6 +64,8 @@ export interface AccessibilityPageScanResult {
 export interface AccessibilityPageScanOptions {
   url: string;
   isControl: boolean;
+  /** What the test body sees, and whose `playwrightOptions` apply. */
+  testType: 'visreg' | 'accessibility';
   screenshotFilename: string;
   captureFailure?: (input: {
     page: Page;
@@ -93,7 +95,7 @@ export async function scanAccessibilityPage(
     // per-test effective config, consistent with beforeNavigate below. A test
     // that raises `shared.playwrightOptions.waitTimeout` or flips
     // `ignoreHTTPSErrors` therefore takes effect on its own a11y scan.
-    const effectivePwOptions = resolvePlaywrightOptions(ctx.config, 'accessibility');
+    const effectivePwOptions = resolvePlaywrightOptions(ctx.config, options.testType);
     context = await browser.newContext({
       ...stageContextOptions(ctx.viewport, effectivePwOptions),
       ...deviceContextOptions(
@@ -108,7 +110,7 @@ export async function scanAccessibilityPage(
       url: options.url,
       viewport: ctx.viewport,
       isControl: options.isControl,
-      testType: 'accessibility',
+      testType: options.testType,
       beforeNavigate: ctx.config.shared.beforeNavigate,
     });
     page = await context.newPage();
@@ -117,33 +119,7 @@ export async function scanAccessibilityPage(
     page.setDefaultNavigationTimeout(effectivePwOptions.waitTimeout);
     await navigateAccessibilityPage(page, context, ctx, effectivePwOptions, options);
 
-    let builder = new AxeBuilder({ page });
-    if (effective.includeRules && effective.includeRules.length > 0) {
-      builder = builder.withRules(effective.includeRules);
-    } else {
-      if (effective.tags.length > 0) builder = builder.withTags(effective.tags);
-      if (effective.disableRules.length > 0) builder = builder.disableRules(effective.disableRules);
-    }
-
-    const axeResults = await builder.analyze();
-    const violations = axeResults.violations.map(normalizeViolation);
-    await attachNodeBounds(page, violations);
-    const screenshot = await captureAccessibilityScreenshot(
-      ctx,
-      page,
-      options.screenshotFilename,
-    );
-    const probe = await page
-      .evaluate(() => ({ title: document.title, html: document.documentElement.outerHTML.slice(0, 4000) }))
-      .catch(() => ({ title: '', html: '' }));
-    const blocked = scanLandedOnBotWall(probe, screenshot?.height, ctx.viewport.height);
-    return {
-      url: axeResults.url ?? options.url,
-      screenshot,
-      violations,
-      blocked,
-      axeResults,
-    };
+    return await scanLoadedPage(ctx, page, effective, options);
   } catch (err) {
     const artifacts = page && options.captureFailure
       ? await options.captureFailure({ page }).catch(() => ({}))
@@ -152,6 +128,42 @@ export async function scanAccessibilityPage(
   } finally {
     await context?.close().catch(() => {});
   }
+}
+
+/** Scan a page that is already loaded and driven by the test body. */
+export async function scanLoadedPage(
+  ctx: TestContext,
+  page: Page,
+  effective: AccessibilityEffectiveConfig,
+  options: Pick<AccessibilityPageScanOptions, 'url' | 'screenshotFilename'>,
+): Promise<AccessibilityPageScanResult> {
+  let builder = new AxeBuilder({ page });
+  if (effective.includeRules && effective.includeRules.length > 0) {
+    builder = builder.withRules(effective.includeRules);
+  } else {
+    if (effective.tags.length > 0) builder = builder.withTags(effective.tags);
+    if (effective.disableRules.length > 0) builder = builder.disableRules(effective.disableRules);
+  }
+
+  const axeResults = await builder.analyze();
+  const violations = axeResults.violations.map(normalizeViolation);
+  await attachNodeBounds(page, violations);
+  const screenshot = await captureAccessibilityScreenshot(
+    ctx,
+    page,
+    options.screenshotFilename,
+  );
+  const probe = await page
+    .evaluate(() => ({ title: document.title, html: document.documentElement.outerHTML.slice(0, 4000) }))
+    .catch(() => ({ title: '', html: '' }));
+  const blocked = scanLandedOnBotWall(probe, screenshot?.height, ctx.viewport.height);
+  return {
+    url: axeResults.url ?? options.url,
+    screenshot,
+    violations,
+    blocked,
+    axeResults,
+  };
 }
 
 export async function captureAccessibilityScreenshot(
@@ -215,7 +227,7 @@ async function navigateAccessibilityPage(
       isControl: options.isControl,
       scenario: ctx.test,
       viewport: ctx.viewport,
-      testType: 'accessibility',
+      testType: options.testType,
       annotate,
     }),
   );

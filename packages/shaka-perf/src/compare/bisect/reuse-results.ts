@@ -11,7 +11,7 @@ import { ArtifactStore } from '../../pipeline/artifact-store';
 import type { TestResult } from '../../pipeline/report';
 import { testIdForTest } from '../../pipeline/unit-id';
 import { resolveUrl } from '../../pipeline/unit-urls';
-import type { BisectCategory } from './types';
+import { COMPARE_CATEGORY_FOR_BISECT, type BisectCategory } from './types';
 import type { CompareRunResult } from './run-candidate';
 
 export interface LoadReusableCompareResultsOptions {
@@ -20,7 +20,7 @@ export interface LoadReusableCompareResultsOptions {
   categories: readonly BisectCategory[];
   controlURL: string;
   experimentURL: string;
-  viewports: Partial<Record<BisectCategory, readonly Viewport[]>>;
+  viewports: Record<'visreg' | 'perf', readonly Viewport[]>;
 }
 
 export function loadReusableCompareResults(
@@ -40,7 +40,7 @@ export function loadReusableCompareResults(
     if ((outcomeCounts.get(category) ?? 0) > 0) continue;
     throw new Error(
       `Cannot reuse current compare results: no persisted ${category} outcomes were found in ` +
-        `${compareResultsPath}. Run shaka-perf compare --categories ${category} first.`,
+        `${compareResultsPath}. Run shaka-perf compare --categories ${COMPARE_CATEGORY_FOR_BISECT[category]} first.`,
     );
   }
 
@@ -54,7 +54,7 @@ function loadTestResult(
   outcomeCounts: Map<BisectCategory, number>,
 ): TestResult {
   const outcomes = options.categories.flatMap((category) => (
-    (options.viewports[category] ?? []).flatMap((viewport) => {
+    options.viewports[COMPARE_CATEGORY_FOR_BISECT[category]].flatMap((viewport) => {
       const outcome = store.readOutcome(test, viewport.label, category);
       if (!outcome) return [];
       outcomeCounts.set(category, (outcomeCounts.get(category) ?? 0) + 1);

@@ -126,8 +126,11 @@ export interface AbTestConfig {
    * always uses `startingPath`.
    */
   experimentPathOverride?: string;
-  /** Which categories run for this test. Omitted = every category. */
-  testTypes?: TestType[];
+  /**
+   * Which categories run for this test. Omitted = every category. Accessibility
+   * is not listed: `compare` scans wherever visreg runs, `audit` scans every test.
+   */
+  testTypes?: Exclude<TestType, 'accessibility'>[];
   /** CSS selectors visreg captures. Default: the whole document. */
   visregSelectors?: string[];
   /** Per-test perf phase definitions (`{start,end,label}`). */
@@ -290,17 +293,22 @@ export function abTest(
 
 // Audit runs for every test, so callers can opt into a subset of other types
 // without losing the audit pass. `testTypes: null` already means "run all", so
-// we only need to extend explicit lists. Accessibility is deliberately not
-// auto-added: it is a first-class category, so `testTypes: ['visreg']` should
-// mean visual-only work while omitted testTypes still means every category.
+// we only need to extend explicit lists. Accessibility is the same: it is an
+// audit category only, since `compare` runs its scan as part of visreg.
 //
 // Code coverage rides along like audit, for a different reason: it only runs
 // when someone asks for its category by name, and whoever does wants it for
 // the whole suite. Leaving it out here would silently exempt every test that
 // narrows `testTypes` to, say, `['visreg']`.
-function withMandatoryTestTypes(testTypes: TestType[] | undefined): TestType[] | null {
+function withMandatoryTestTypes(testTypes: AbTestConfig['testTypes']): TestType[] | null {
   if (testTypes == null) return null;
-  const out = [...testTypes];
+  const out: TestType[] = [...testTypes];
+  if (out.includes('accessibility')) {
+    throw new Error(
+      "testTypes: remove 'accessibility'. compare scans wherever 'visreg' runs, and audit scans every test.",
+    );
+  }
+  out.push('accessibility');
   if (!out.includes('audit')) out.push('audit');
   if (!out.includes('code_coverage')) out.push('code_coverage');
   return out;
