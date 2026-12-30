@@ -494,6 +494,47 @@ describe('accessibility scan on the visreg page', () => {
     expect(mockChromiumLaunch).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the scans of the last visreg attempt', async () => {
+    const rejected = [{ id: 'label', impact: 'critical', help: '', helpUrl: '', tags: [], nodes: [{ target: ['input'], html: '<input>', failureSummary: '' }] }];
+    mockAxeAnalyze
+      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
+      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: rejected })
+      .mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
+    const ctx = sharedContext(['visreg', 'accessibility']);
+    const inspect = scanVisregPageForAccessibility(ctx)!;
+    const pages = await visregPages();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await inspect(pages.control, true);
+      await inspect(pages.experiment, false);
+    }
+
+    const result = await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
+
+    expect(result.summary.new).toBe(0);
+    expect(mockChromiumLaunch).not.toHaveBeenCalled();
+  });
+
+  it('never pairs scans of two attempts', async () => {
+    mockAxeAnalyze
+      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
+      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
+      .mockResolvedValueOnce({ url: 'http://localhost/scan', violations: [] })
+      .mockRejectedValueOnce(new Error('page closed'))
+      .mockResolvedValue({ url: 'http://localhost/scan', violations: [] });
+    mockChromiumLaunch.mockResolvedValue(fakeBrowser());
+    const ctx = sharedContext(['visreg', 'accessibility']);
+    const inspect = scanVisregPageForAccessibility(ctx)!;
+    const pages = await visregPages();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await inspect(pages.control, true);
+      await inspect(pages.experiment, false);
+    }
+
+    await runAccessibilityCompareStage(ctx, fakeWorkerPool(), TEST_STAGE_CONFIG);
+
+    expect(mockChromiumLaunch).toHaveBeenCalledTimes(1);
+  });
+
   it('does not happen when the accessibility stage is not selected', () => {
     expect(scanVisregPageForAccessibility(sharedContext(['visreg']))).toBeUndefined();
   });

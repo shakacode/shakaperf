@@ -147,13 +147,13 @@ it('attempt 0 clean match: passes without retrying, not flagged saved-by-retries
   expect(sleeps).toEqual([]);
 });
 
-it('hands only the first attempt\'s pages to inspectPage', async () => {
+it('hands every attempt\'s pages to inspectPage', async () => {
   const { deps } = makeDeps((attempt, side) =>
     attempt === 0 ? png(side === 'ref' ? RED : BLUE) : png(GREEN));
   const inspectPage = jest.fn(async () => {});
   await run({ ...deps, inspectPage }, makeConfig());
 
-  expect(inspectPage.mock.calls.map((call: unknown[]) => call[1]).sort()).toEqual([false, true]);
+  expect(inspectPage.mock.calls.map((call: unknown[]) => call[1]).sort()).toEqual([false, false, true, true]);
 });
 
 it('mismatch then match on retry: passes and is flagged saved-by-retries', async () => {

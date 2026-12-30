@@ -254,7 +254,7 @@ export async function runCompareAttempts(
       preparePage,
       captureScreenshot,
       captureFailure: deps.captureFailure,
-      inspectPage: attempt === 0 ? deps.inspectPage : undefined,
+      inspectPage: deps.inspectPage,
     };
     const captureSide = (url: string, isControl: boolean) =>
       withLogPrefix(

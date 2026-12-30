@@ -30,7 +30,8 @@ export function effectiveAccessibilityConfig(ctx: TestContext): AccessibilityEff
 /**
  * The visreg engine's page inspector: runs axe on the page visreg has just
  * photographed and saves both sides where the accessibility stage looks for
- * them. Undefined when that stage has no work here. A failed scan never fails
+ * them. Visreg calls it on every attempt, and the last attempt's scans stay.
+ * Undefined when that stage has no work here. A failed scan never fails
  * visreg: nothing is saved, so the accessibility stage loads its own page.
  */
 export function scanVisregPageForAccessibility(
@@ -39,9 +40,13 @@ export function scanVisregPageForAccessibility(
   if (!accessibilityRunsHere(ctx)) return undefined;
   const scanCtx: TestContext = { ...ctx, artifacts: ctx.priorStageArtifactScope(stageIds.accessibility) };
   const scans: Partial<SharedPageScan> = {};
+  const attempts = { control: 0, experiment: 0 };
   return async (page, isControl) => {
     const side: AccessibilityCompareSide = isControl ? 'control' : 'experiment';
+    attempts[side] += 1;
+    delete scans[side];
     try {
+      await fs.rm(path.join(scanCtx.artifacts.dir, SHARED_PAGE_SCAN_FILENAME), { force: true });
       // Visreg leaves the page scrolled, which draws a sticky header over the content.
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       const result = await scanLoadedPage(scanCtx, page, effectiveAccessibilityConfig(ctx), {
@@ -49,7 +54,7 @@ export function scanVisregPageForAccessibility(
         screenshotFilename: `${side}-accessibility-screenshot.png`,
       });
       scans[side] = await saveSideScan(scanCtx, side, result);
-      if (scans.control && scans.experiment) {
+      if (scans.control && scans.experiment && attempts.control === attempts.experiment) {
         await scanCtx.artifacts.writeJson(SHARED_PAGE_SCAN_FILENAME, scans);
       }
     } catch (err) {

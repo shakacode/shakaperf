@@ -23,7 +23,7 @@ export interface VisregRunRuntime {
     page: PlaywrightPage,
     isControl: boolean,
   ) => Promise<unknown>;
-  /** Reads the finished page of the first attempt, after its screenshots and console check. */
+  /** Reads each attempt's finished page, after its screenshots and console check. */
   inspectPage?: (page: PlaywrightPage, isControl: boolean) => Promise<void>;
 }
 
