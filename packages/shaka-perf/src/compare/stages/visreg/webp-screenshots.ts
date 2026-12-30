@@ -28,9 +28,11 @@ export async function replacePngsWithWebp(
   artifacts: readonly VisregArtifact[],
   { screenshotQuality, screenshotDownScale }: Pick<VisregConfig, 'screenshotQuality' | 'screenshotDownScale'>,
 ): Promise<VisregArtifact[]> {
-  const pngs = SCREENSHOT_DIRS.flatMap((dir) => fs.readdirSync(path.join(visregDir, dir))
+  // Neither directory exists when every selector was missing and skipped.
+  const dirs = SCREENSHOT_DIRS.map((dir) => path.join(visregDir, dir)).filter((dir) => fs.existsSync(dir));
+  const pngs = dirs.flatMap((dir) => fs.readdirSync(dir)
     .filter((name) => name.endsWith('.png'))
-    .map((name) => path.join(visregDir, dir, name)));
+    .map((name) => path.join(dir, name)));
   await Promise.all(pngs.map(async (png) => {
     const image = sharp(png);
     const { width } = await image.metadata();

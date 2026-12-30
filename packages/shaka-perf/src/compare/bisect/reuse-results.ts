@@ -11,7 +11,7 @@ import { ArtifactStore } from '../../pipeline/artifact-store';
 import type { TestResult } from '../../pipeline/report';
 import { testIdForTest } from '../../pipeline/unit-id';
 import { resolveUrl } from '../../pipeline/unit-urls';
-import type { BisectCategory } from './types';
+import { compareCategoriesForBisect, type BisectCategory } from './types';
 import type { CompareRunResult } from './run-candidate';
 
 export interface LoadReusableCompareResultsOptions {
@@ -20,7 +20,7 @@ export interface LoadReusableCompareResultsOptions {
   categories: readonly BisectCategory[];
   controlURL: string;
   experimentURL: string;
-  viewports: Partial<Record<BisectCategory, readonly Viewport[]>>;
+  viewports: Record<'visreg' | 'perf', readonly Viewport[]>;
 }
 
 export function loadReusableCompareResults(
@@ -28,7 +28,7 @@ export function loadReusableCompareResults(
 ): CompareRunResult {
   const compareResultsPath = path.resolve(options.cwd, 'compare-results');
   const store = new ArtifactStore(compareResultsPath);
-  const outcomeCounts = new Map(options.categories.map((category) => [category, 0]));
+  const outcomeCounts = new Map<string, number>();
   const testResults = options.tests.map((test) => loadTestResult(
     options,
     store,
@@ -36,7 +36,7 @@ export function loadReusableCompareResults(
     outcomeCounts,
   ));
 
-  for (const category of options.categories) {
+  for (const category of compareCategoriesForBisect(options.categories)) {
     if ((outcomeCounts.get(category) ?? 0) > 0) continue;
     throw new Error(
       `Cannot reuse current compare results: no persisted ${category} outcomes were found in ` +
@@ -51,10 +51,10 @@ function loadTestResult(
   options: LoadReusableCompareResultsOptions,
   store: ArtifactStore,
   test: AbTestDefinition,
-  outcomeCounts: Map<BisectCategory, number>,
+  outcomeCounts: Map<string, number>,
 ): TestResult {
-  const outcomes = options.categories.flatMap((category) => (
-    (options.viewports[category] ?? []).flatMap((viewport) => {
+  const outcomes = compareCategoriesForBisect(options.categories).flatMap((category) => (
+    options.viewports[category].flatMap((viewport) => {
       const outcome = store.readOutcome(test, viewport.label, category);
       if (!outcome) return [];
       outcomeCounts.set(category, (outcomeCounts.get(category) ?? 0) + 1);

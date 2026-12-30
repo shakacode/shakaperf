@@ -43,7 +43,6 @@ function normalizeNode(node: NodeResult): AccessibilityViolationNode {
 export function projectAccessibilityRawArtifact(
   raw: AccessibilityRawArtifact,
   options: {
-    failOnViolation: boolean;
     rawArtifactHref?: string;
   },
 ): AccessibilityResult {
@@ -51,7 +50,6 @@ export function projectAccessibilityRawArtifact(
   return {
     scans,
     totalViolations: scans.reduce((sum, scan) => sum + scan.violations.length, 0),
-    failOnViolation: options.failOnViolation,
     effectiveConfig: {
       tags: raw.effectiveConfig.tags,
       disableRules: raw.effectiveConfig.disableRules,

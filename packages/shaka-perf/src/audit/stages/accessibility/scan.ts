@@ -117,33 +117,7 @@ export async function scanAccessibilityPage(
     page.setDefaultNavigationTimeout(effectivePwOptions.waitTimeout);
     await navigateAccessibilityPage(page, context, ctx, effectivePwOptions, options);
 
-    let builder = new AxeBuilder({ page });
-    if (effective.includeRules && effective.includeRules.length > 0) {
-      builder = builder.withRules(effective.includeRules);
-    } else {
-      if (effective.tags.length > 0) builder = builder.withTags(effective.tags);
-      if (effective.disableRules.length > 0) builder = builder.disableRules(effective.disableRules);
-    }
-
-    const axeResults = await builder.analyze();
-    const violations = axeResults.violations.map(normalizeViolation);
-    await attachNodeBounds(page, violations);
-    const screenshot = await captureAccessibilityScreenshot(
-      ctx,
-      page,
-      options.screenshotFilename,
-    );
-    const probe = await page
-      .evaluate(() => ({ title: document.title, html: document.documentElement.outerHTML.slice(0, 4000) }))
-      .catch(() => ({ title: '', html: '' }));
-    const blocked = scanLandedOnBotWall(probe, screenshot?.height, ctx.viewport.height);
-    return {
-      url: axeResults.url ?? options.url,
-      screenshot,
-      violations,
-      blocked,
-      axeResults,
-    };
+    return await scanLoadedPage(ctx, page, effective, options);
   } catch (err) {
     const artifacts = page && options.captureFailure
       ? await options.captureFailure({ page }).catch(() => ({}))
@@ -152,6 +126,42 @@ export async function scanAccessibilityPage(
   } finally {
     await context?.close().catch(() => {});
   }
+}
+
+/** Scan a page that is already loaded and driven by the test body. */
+export async function scanLoadedPage(
+  ctx: TestContext,
+  page: Page,
+  effective: AccessibilityEffectiveConfig,
+  options: Pick<AccessibilityPageScanOptions, 'url' | 'screenshotFilename'>,
+): Promise<AccessibilityPageScanResult> {
+  let builder = new AxeBuilder({ page });
+  if (effective.includeRules && effective.includeRules.length > 0) {
+    builder = builder.withRules(effective.includeRules);
+  } else {
+    if (effective.tags.length > 0) builder = builder.withTags(effective.tags);
+    if (effective.disableRules.length > 0) builder = builder.disableRules(effective.disableRules);
+  }
+
+  const axeResults = await builder.analyze();
+  const violations = axeResults.violations.map(normalizeViolation);
+  await attachNodeBounds(page, violations);
+  const screenshot = await captureAccessibilityScreenshot(
+    ctx,
+    page,
+    options.screenshotFilename,
+  );
+  const probe = await page
+    .evaluate(() => ({ title: document.title, html: document.documentElement.outerHTML.slice(0, 4000) }))
+    .catch(() => ({ title: '', html: '' }));
+  const blocked = scanLandedOnBotWall(probe, screenshot?.height, ctx.viewport.height);
+  return {
+    url: axeResults.url ?? options.url,
+    screenshot,
+    violations,
+    blocked,
+    axeResults,
+  };
 }
 
 export async function captureAccessibilityScreenshot(

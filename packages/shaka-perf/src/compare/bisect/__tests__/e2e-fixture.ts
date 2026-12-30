@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult as visregMeasurement } from '../../__tests__/fixtures/visreg-result';
 import { stageIds } from '../../../stage/stage-ids';
 import { executionFixture } from '../../../pipeline/__tests__/fixtures/execution';
 import { execFileSync } from 'node:child_process';
@@ -28,7 +29,7 @@ import type {
   RunBisectOptions,
 } from '../session';
 import { parseBisectSession, writeBadRefTestsAtomic } from '../state';
-import type { BisectCategory, BisectSession } from '../types';
+import { compareCategoriesForBisect, type BisectCategory, type BisectSession } from '../types';
 import { GitMergeRangeSource } from '../merge-investigation';
 
 export interface E2eRepositoryFixture {
@@ -402,7 +403,7 @@ function filterCompareResults(
   const requestedTests = new Set(request.tests.map(({ testFile, testName }) => (
     JSON.stringify([testFile, testName])
   )));
-  const requestedCategories = new Set(request.categories);
+  const requestedCategories = new Set<string>(compareCategoriesForBisect(request.categories));
   return results
     .filter((result) => requestedTests.size === 0 || requestedTests.has(JSON.stringify([
       result.filePath,
@@ -410,7 +411,7 @@ function filterCompareResults(
     ])))
     .map((result) => ({
       ...result,
-      outcomes: result.outcomes.filter((outcome) => requestedCategories.has(outcome.stage as BisectCategory)),
+      outcomes: result.outcomes.filter((outcome) => requestedCategories.has(outcome.stage)),
     }));
 }
 
@@ -425,11 +426,11 @@ function regressionResult(
   return {
     ...baseResult(first.testFile, first.testName),
     outcomes: [
-      ...(visualTargets.length === 0 ? [] : [{
+      ...(visualTargets.length + accessibilityTargets.length === 0 ? [] : [{
         ...executionFixture(),
         kind: 'ok' as const,
         stage: stageIds.visreg,
-        measurement: visualTargets.map((target) => ({
+        measurement: visregMeasurement(visualTargets.map((target) => ({
           selector: target.subject,
           controlImage: `${target.id}-control.png`,
           experimentImage: `${target.id}-experiment.png`,
@@ -439,7 +440,7 @@ function regressionResult(
           threshold: 0.1,
           diffBbox: null,
           savedByRetries: false,
-        })),
+        })), accessibilityMeasurement(accessibilityTargets, targetsWithRegression)),
       }]),
       ...(perfTargets.length === 0 ? [] : [{
         ...executionFixture(),
@@ -461,12 +462,6 @@ function regressionResult(
             direction: targetsWithRegression.has(target.id) ? 'regression' as const : 'none' as const,
           })),
         },
-      }]),
-      ...(accessibilityTargets.length === 0 ? [] : [{
-        ...executionFixture(),
-        kind: 'ok' as const,
-        stage: stageIds.accessibility,
-        measurement: accessibilityMeasurement(accessibilityTargets, targetsWithRegression),
       }]),
     ],
   };
@@ -508,7 +503,6 @@ function accessibilityMeasurement(
       rawArtifactHref: 'experiment-accessibility.json',
     },
     effectiveConfig: { tags: [], disableRules: [], includeRules: null },
-    failOnViolation: true,
     findings,
     summary: {
       new: findings.length,
@@ -517,7 +511,7 @@ function accessibilityMeasurement(
       unchanged: 0,
       errors: 0,
       blocked: 0,
-      newByImpact: findings.length === 0 ? {} : { critical: findings.length },
+      newByImpact: findings.length === 0 ? {} : { critical: findings.length } as Record<string, number>,
       fixedByImpact: {},
       changedByImpact: {},
     },
@@ -551,7 +545,7 @@ function visregResult(regressionDetected: boolean): TestResult {
       ...executionFixture(),
       kind: 'ok',
       stage: stageIds.visreg,
-      measurement: [{
+      measurement: visregMeasurement([{
         selector: 'document',
         controlImage: 'control.png',
         experimentImage: 'experiment.png',
@@ -561,7 +555,7 @@ function visregResult(regressionDetected: boolean): TestResult {
         threshold: 0.1,
         diffBbox: null,
         savedByRetries: false,
-      }],
+      }]),
     }],
   };
 }

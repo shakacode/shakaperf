@@ -49,13 +49,13 @@ describe('reusable compare results', () => {
       ...executionFixture(),
       kind: 'ok',
       stage: stageIds.visreg,
-      measurement: [{ diffImage: 'diff.png' }],
+      measurement: { screenshots: [], accessibility: { findings: [{ ruleId: 'button-name', status: 'new' }] } },
     });
     store.writeOutcome(test, DESKTOP_VIEWPORT.label, {
       ...executionFixture(),
       kind: 'ok',
-      stage: stageIds.accessibility,
-      measurement: { findings: [{ ruleId: 'button-name', status: 'new' }] },
+      stage: stageIds.perf,
+      measurement: { metrics: [] },
     });
 
     const result = loadReusableCompareResults({
@@ -67,7 +67,6 @@ describe('reusable compare results', () => {
       viewports: {
         visreg: [DESKTOP_VIEWPORT],
         perf: [DESKTOP_VIEWPORT],
-        accessibility: [DESKTOP_VIEWPORT],
       },
     });
 
@@ -78,7 +77,7 @@ describe('reusable compare results', () => {
       controlUrl: 'http://per-test-control.test/control-path',
       experimentUrl: 'http://per-test-experiment.test/experiment-path',
       outcomes: [{
-        stage: stageIds.accessibility,
+        stage: stageIds.visreg,
         viewport: DESKTOP_VIEWPORT,
       }],
     }]);
@@ -94,7 +93,6 @@ describe('reusable compare results', () => {
       viewports: {
         visreg: [DESKTOP_VIEWPORT],
         perf: [DESKTOP_VIEWPORT],
-        accessibility: [DESKTOP_VIEWPORT],
       },
     })).toThrow(/no persisted perf outcomes.*compare-results/i);
   });

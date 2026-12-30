@@ -173,7 +173,7 @@ describe('ab-test-registry', () => {
       );
 
       const tests = getRegisteredTests();
-      expect(tests[0].testTypes).toEqual(['visreg', 'audit', 'code_coverage']);
+      expect(tests[0].testTypes).toEqual(['visreg', 'accessibility', 'audit', 'code_coverage']);
     });
 
     it('accepts multiple testTypes', () => {
@@ -187,18 +187,15 @@ describe('ab-test-registry', () => {
       );
 
       const tests = getRegisteredTests();
-      expect(tests[0].testTypes).toEqual(['visreg', 'perf', 'audit', 'code_coverage']);
+      expect(tests[0].testTypes).toEqual(['visreg', 'perf', 'accessibility', 'audit', 'code_coverage']);
     });
 
-    it('preserves explicit accessibility testTypes', () => {
-      abTest(
+    it('rejects accessibility, which has no switch of its own', () => {
+      expect(() => abTest(
         'Accessibility only',
-        { startingPath: '/', testTypes: ['accessibility'] },
+        { startingPath: '/', testTypes: ['accessibility' as 'visreg'] },
         async () => {},
-      );
-
-      const tests = getRegisteredTests();
-      expect(tests[0].testTypes).toEqual(['accessibility', 'audit', 'code_coverage']);
+      )).toThrow("testTypes: remove 'accessibility'");
     });
   });
 

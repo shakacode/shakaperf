@@ -22,10 +22,9 @@ function testDef(name: string): AbTestDefinition {
   };
 }
 
-function accessibilityResult(totalViolations: number, failOnViolation: boolean): AccessibilityResult {
+function accessibilityResult(totalViolations: number): AccessibilityResult {
   return {
     totalViolations,
-    failOnViolation,
     effectiveConfig: {
       tags: ['wcag2aa'],
       disableRules: [],
@@ -52,11 +51,8 @@ function chipsFor(result: AccessibilityResult) {
   const pipeline = createAuditPipeline({
     parallelism: 1,
     accessibility: {
-      tags: ['wcag2aa'],
-      disableRules: [],
-      includeRules: undefined,
+      accessibility: { tags: ['wcag2aa'], disableRules: [] },
       playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
-      failOnViolation: result.failOnViolation,
     },
     agentReadiness: {
       enabled: false,
@@ -84,27 +80,17 @@ function chipsFor(result: AccessibilityResult) {
 
 describe('audit accessibility chips', () => {
   it('emits no accessibility chip for clean scans', () => {
-    expect(chipsFor(accessibilityResult(0, true)).map((chip) => chip.tag))
+    expect(chipsFor(accessibilityResult(0)).map((chip) => chip.tag))
       .not.toContain('accessibility violation');
   });
 
   it('emits a failing accessibility violation chip', () => {
-    const chip = chipsFor(accessibilityResult(2, true))
+    const chip = chipsFor(accessibilityResult(2))
       .find((candidate) => candidate.tag === 'accessibility violation');
 
     expect(chip).toMatchObject({
       text: 'accessibility: 2 violations',
       color: 'red',
-    });
-  });
-
-  it('emits a non-failing accessibility finding chip', () => {
-    const chip = chipsFor(accessibilityResult(1, false))
-      .find((candidate) => candidate.tag === 'accessibility finding');
-
-    expect(chip).toMatchObject({
-      text: 'accessibility: 1 violation',
-      color: 'purple',
     });
   });
 });

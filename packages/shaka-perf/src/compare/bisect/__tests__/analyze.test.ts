@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult as visregMeasurement } from '../../__tests__/fixtures/visreg-result';
 import { stageIds } from '../../../stage/stage-ids';
 import { executionFixture } from '../../../pipeline/__tests__/fixtures/execution';
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from 'shaka-shared';
@@ -40,7 +41,7 @@ function testResult(
           ...executionFixture({ viewport }),
           kind: 'ok' as const,
           stage: stageIds.visreg,
-          measurement: [{
+          measurement: visregMeasurement([{
             selector: '[data-cy="hero-section"]',
             controlImage: 'control.png',
             experimentImage: 'experiment.png',
@@ -50,7 +51,7 @@ function testResult(
             threshold: 0.1,
             diffBbox: null,
             savedByRetries: false,
-          }],
+          }], accessibilityResult(accessibilityStatus)),
         },
         {
           ...executionFixture({ viewport }),
@@ -73,13 +74,12 @@ function testResult(
             }],
           },
         },
-      ] : []),
-      {
+      ] : [{
         ...executionFixture({ viewport }),
         kind: 'ok' as const,
-        stage: stageIds.accessibility,
-        measurement: accessibilityResult(accessibilityStatus),
-      },
+        stage: stageIds.visreg,
+        measurement: visregMeasurement([], accessibilityResult(accessibilityStatus)),
+      }]),
     ],
   };
 }
@@ -99,7 +99,6 @@ function accessibilityResult(status: AccessibilityFindingStatus = 'new') {
       rawArtifactHref: 'experiment-accessibility.json',
     },
     effectiveConfig: { tags: [], disableRules: [], includeRules: null },
-    failOnViolation: true,
     findings: [
       finding('button-name', '[data-cy="primary-button"]', status),
       finding('button-name', '[data-cy="secondary-button"]', status),
@@ -228,6 +227,18 @@ describe('bisect regression analysis', () => {
     ]);
   });
 
+  it('finds nothing in a test that is not scanned, and refuses to call its old target fixed', () => {
+    const target = discoverTargets([testResult(DESKTOP_VIEWPORT, false)])[0]!;
+    const unscanned = testResult(DESKTOP_VIEWPORT, false);
+    unscanned.outcomes = unscanned.outcomes.map((outcome) => (
+      { ...outcome, measurement: { screenshots: [], accessibility: null } }
+    ) as typeof outcome);
+
+    expect(discoverTargets([unscanned])).toEqual([]);
+    expect(() => evaluateTargetsAtCommitFromTestResults([unscanned], [target], 'candidate'))
+      .toThrow(/missing accessibility measurement/i);
+  });
+
   it('does not discover changed-only accessibility findings', () => {
     const changedOnlyResults = [testResult(DESKTOP_VIEWPORT, false, 'changed')];
 
@@ -273,7 +284,7 @@ describe('bisect regression analysis', () => {
     const result = testResult();
     const visreg = result.outcomes.find((outcome) => outcome.stage === stageIds.visreg)
       ?.measurement as VisregResult;
-    visreg[0]!.diffImage = null;
+    visreg.screenshots[0]!.diffImage = null;
 
     expect(discoverTargets([result])
       .some((target) => target.category === 'visreg')).toBe(false);

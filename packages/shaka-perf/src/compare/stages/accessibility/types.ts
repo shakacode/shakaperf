@@ -70,7 +70,6 @@ export interface AccessibilityCompareResult {
     disableRules: string[];
     includeRules: string[] | null;
   };
-  failOnViolation: boolean;
   findings: AccessibilityCompareFinding[];
   summary: AccessibilityCompareSummary;
   comparisonArtifactHref?: string;

@@ -7,7 +7,6 @@
 
 import { stageIds } from '../../stage/stage-ids';
 import type { TestResult } from '../../pipeline/report';
-import type { AccessibilityCompareResult } from '../stages/accessibility';
 import type { PerfArtifact } from '../stages/perf';
 import type { VisregResult } from '../stages/visreg';
 import { TestResultsModel } from './models';
@@ -84,7 +83,7 @@ const visregAnalyzer: CategoryAnalyzer = {
   discover(input) {
     return new TestResultsModel(input.testResults)
       .successfulMeasurementsForStage(stageIds.visreg, isVisregResult)
-      .flatMap(({ test, viewport, measurement }) => measurement
+      .flatMap(({ test, viewport, measurement }) => measurement.screenshots
         .filter((artifact) => artifact.diffImage !== null)
         .map((artifact) => targetKey('visreg', test, viewport, artifact.selector)));
   },
@@ -95,7 +94,7 @@ const visregAnalyzer: CategoryAnalyzer = {
         .filter((entry) => entry.matchesTarget(target));
       assertMeasurementsExistForTarget(results, target);
       const artifacts = results
-        .flatMap((entry) => entry.measurement.filter((artifact) => artifact.selector === target.subject));
+        .flatMap((entry) => entry.measurement.screenshots.filter((artifact) => artifact.selector === target.subject));
       const artifact = artifacts[0];
       return createTargetEvaluationAtCommit(
         target,
@@ -153,9 +152,9 @@ const accessibilityAnalyzer: CategoryAnalyzer = {
   category: 'accessibility',
   discover(input) {
     return new TestResultsModel(input.testResults)
-      .successfulMeasurementsForStage(stageIds.accessibility, isAccessibilityCompareResult)
+      .successfulMeasurementsForStage(stageIds.visreg, isVisregResult)
       .flatMap(({ test, viewport, measurement }) => unique(
-        measurement.findings
+        (measurement.accessibility?.findings ?? [])
           .filter((finding) => finding.status === 'new')
           .map((finding) => finding.ruleId),
       ).map((ruleId) => targetKey('accessibility', test, viewport, ruleId)));
@@ -163,10 +162,11 @@ const accessibilityAnalyzer: CategoryAnalyzer = {
   evaluateTargetsAtCommit(input, targets) {
     return targets.map((target) => {
       const results = new TestResultsModel(input.testResults)
-        .successfulMeasurementsForStage(stageIds.accessibility, isAccessibilityCompareResult)
-        .filter((entry) => entry.matchesTarget(target));
+        .successfulMeasurementsForStage(stageIds.visreg, isVisregResult)
+        .filter((entry) => entry.matchesTarget(target))
+        .flatMap(({ measurement }) => measurement.accessibility ?? []);
       assertMeasurementsExistForTarget(results, target);
-      const findings = results.flatMap(({ measurement }) => measurement.findings
+      const findings = results.flatMap((accessibility) => accessibility.findings
         .filter((finding) => finding.ruleId === target.subject));
       return createTargetEvaluationAtCommit(target, input.commitSha!, findings.some((finding) => (
         finding.status === 'new'
@@ -176,10 +176,10 @@ const accessibilityAnalyzer: CategoryAnalyzer = {
         experimentViolationCount: findings.filter((finding) => finding.experiment).length,
         experimentNodeCount: findings.reduce((count, finding) => count + (finding.experiment?.nodes.length ?? 0), 0),
         impact: findings[0]?.impact ?? null,
-      }, unique(results.flatMap(({ measurement }) => strings([
-        measurement.comparisonArtifactHref,
-        measurement.control.rawArtifactHref,
-        measurement.experiment.rawArtifactHref,
+      }, unique(results.flatMap((accessibility) => strings([
+        accessibility.comparisonArtifactHref,
+        accessibility.control.rawArtifactHref,
+        accessibility.experiment.rawArtifactHref,
       ]))));
     });
   },
@@ -229,15 +229,11 @@ function assertMeasurementsExistForTarget(
 }
 
 function isVisregResult(measurement: unknown): measurement is VisregResult {
-  return Array.isArray(measurement);
+  return isRecord(measurement) && Array.isArray(measurement.screenshots);
 }
 
 function isPerfArtifact(measurement: unknown): measurement is PerfArtifact {
   return isRecord(measurement) && (measurement.metrics === undefined || Array.isArray(measurement.metrics));
-}
-
-function isAccessibilityCompareResult(measurement: unknown): measurement is AccessibilityCompareResult {
-  return isRecord(measurement) && Array.isArray(measurement.findings);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

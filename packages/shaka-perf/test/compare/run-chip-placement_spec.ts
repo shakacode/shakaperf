@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult } from '../../src/compare/__tests__/fixtures/visreg-result';
 import { stageIds } from '../../src/stage/stage-ids';
 import { executionFixture } from '../../src/pipeline/__tests__/fixtures/execution';
 import { createElement } from 'react';
@@ -32,26 +33,22 @@ const violation = {
 };
 const config = { tags: ['wcag2a'], disableRules: [], includeRules: null };
 
-type Example = { stage: ReportOutcome['stage']; measurement: unknown; heading: string };
+type Example = { stage: ReportOutcome['stage']; measurement: unknown; heading: string; sections?: number };
 const compare: Example[] = [
-  { stage: stageIds.visreg, measurement: [{ selector: 'viewport', controlImage: IMAGE, experimentImage: IMAGE,
+  { stage: stageIds.visreg, measurement: visregResult([{ selector: 'viewport', controlImage: IMAGE, experimentImage: IMAGE,
     diffImage: null, misMatchPercentage: 0, diffPixels: 0, threshold: 0.1, diffBbox: null,
-    savedByRetries: false }], heading: '.artifact-card__title' },
+    savedByRetries: false }], {
+    control: { side: 'control', url: 'http://control.test', violations: [], blocked: true },
+    summary: { new: 0, fixed: 0, changed: 0, unchanged: 0, blocked: 1, newByImpact: {}, fixedByImpact: {}, changedByImpact: {} },
+  }), heading: '.artifact-card__title', sections: 2 },
   ...([stageIds.perf, stageIds.perfLowNoise] as const).map((stage) => ({
     stage, measurement: { metrics: [] }, heading: '.report-section--nested > .report-section__head .report-section__title',
   })),
-  { stage: stageIds.accessibility, measurement: {
-    control: { side: 'control', url: 'http://control.test', violations: [], blocked: true },
-    experiment: { side: 'experiment', url: 'http://experiment.test', violations: [] },
-    effectiveConfig: config, failOnViolation: true, findings: [],
-    summary: { new: 0, fixed: 0, changed: 0, unchanged: 0, blocked: 1,
-      newByImpact: {}, fixedByImpact: {}, changedByImpact: {} },
-  }, heading: '.stage-section__head' },
 ];
 const audit: Example[] = [
   { stage: stageIds.audit, measurement: { metrics: [{ label: 'LCP', group: 'vitals', display: '1 s' }] },
     heading: '.report-section--nested > .report-section__head .report-section__title' },
-  { stage: stageIds.accessibility, measurement: { totalViolations: 1, failOnViolation: true,
+  { stage: stageIds.accessibility, measurement: { totalViolations: 1,
     effectiveConfig: config, scans: [{ viewportLabel: 'desktop', viewport: DESKTOP_VIEWPORT,
       url: 'http://control.test', screenshot: { width: 240, height: 160, imageHref: IMAGE },
       violations: [violation] }] }, heading: '.stage-section__head' },
@@ -110,11 +107,11 @@ describe('contextual old-run chips', () => {
       expect(await page.locator('.pill').allTextContents()).not.toEqual(expect.arrayContaining([
         expect.stringContaining('latest run'), expect.stringContaining('desktop · old run'),
       ]));
-      for (const { stage, heading } of examples) {
+      for (const { stage, heading, sections = 1 } of examples) {
         const slot = page.locator(`.outcome-slot[data-stage="${stage}"]`);
-        expect({ stage, chips: await slot.locator('.old-run-chip').allTextContents(), slots: await slot.count() }).toEqual({ stage, chips: ['old run'], slots: 1 });
+        expect({ stage, chips: await slot.locator('.old-run-chip').allTextContents(), slots: await slot.count() }).toEqual({ stage, chips: Array(sections).fill('old run'), slots: 1 });
         expect(await slot.locator('.stage-artifact__title').count()).toBe(0);
-        expect(await slot.getByRole('heading').count()).toBe(stage === stageIds.aiSummary ? 1 : 3);
+        expect(await slot.getByRole('heading').count()).toBe(stage === stageIds.aiSummary ? 1 : 3 * sections);
         const headings = slot.locator(heading);
         // Summary renders only the first non-empty measurement. Every other
         // renderer must attribute the warning to desktop and leave phone clear.
@@ -166,20 +163,20 @@ describe('contextual old-run chips', () => {
   it.each([['compare', compare], ['audit', audit]] as const)('%s standalone artifacts retain one main heading and per-result badges', async (pipeline, examples) => {
     const page = await browser.newPage();
     try {
-      for (const { stage, measurement, heading } of examples) {
+      for (const { stage, measurement, heading, sections = 1 } of examples) {
         const artifact = renderPersistedStageArtifacts(pipeline, {}, stage, [
           { measurement, ...executionFixture({ runId: OLD }) },
           { measurement, ...executionFixture({ viewport: PHONE_VIEWPORT, runId: LATEST }) },
         ]);
         await page.setContent(renderToStaticMarkup(createElement(OldRunChipProvider, { value: LATEST }, artifact)));
         expect(await page.locator('.stage-artifact__title').count()).toBe(1);
-        expect(await page.getByRole('heading').count()).toBe(stage === stageIds.aiSummary ? 1 : 3);
+        expect(await page.getByRole('heading').count()).toBe(stage === stageIds.aiSummary ? 1 : 3 * sections);
         const headings = page.locator(stage === stageIds.aiSummary ? '.stage-artifact__title' : heading);
         expect(await headings.first().locator('.old-run-chip').count()).toBe(1);
         if (stage !== 'ai_summary') expect(await headings.nth(1).locator('.old-run-chip').count()).toBe(0);
         await page.setContent(renderToStaticMarkup(artifact));
         expect(await page.locator('.old-run-chip').count()).toBe(0);
-        expect(await page.getByRole('heading').count()).toBe(stage === stageIds.aiSummary ? 1 : 3);
+        expect(await page.getByRole('heading').count()).toBe(stage === stageIds.aiSummary ? 1 : 3 * sections);
       }
     } finally {
       await page.close();

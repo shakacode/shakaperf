@@ -1131,7 +1131,9 @@ export async function renderClientReport(
   const domain = (sc.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
 
   const rendered: RenderedPage[] = [];
+  const anyAudited = sc.pages.some((page) => !page.auditSkipped);
   for (const page of sc.pages) {
+    if (anyAudited && page.auditSkipped) continue;
     const lcpMs = metricVal(page, 'LCP');
     const { lead, rest } = detectProblems(page);
     // Frames are read (cheap JSON) for every page - the masthead counts them -

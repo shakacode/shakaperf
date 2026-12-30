@@ -80,30 +80,25 @@ describe('viewportsForTestAcrossStages', () => {
     viewportsForTestAcrossStages(test, stages, config).map((viewport) => viewport.label);
 
   it('unions the viewports of every category the test runs', () => {
-    // visreg narrowed to tablet, accessibility left on the shared default.
     const test = makeTest({ config: { visreg: { viewports: ['tablet'] } } });
-    expect(labels(test, [visregStage, a11yStage]).sort()).toEqual(['desktop', 'phone', 'tablet']);
+    expect(labels(test, [visregStage, auditStage]).sort()).toEqual(['desktop', 'phone', 'tablet']);
   });
 
   it('ignores viewports of a category the test opted out of via testTypes', () => {
-    // The audit-report repro: `testTypes: ['visreg']` is widened to
-    // ['visreg', 'audit'] by withMandatoryTestTypes, so audit runs and
-    // accessibility does not. Audit is pinned to desktop, so the test has no
-    // phone work at all — accessibility's shared desktop + phone default must
-    // not put a phone row back, or the phone-framed client report renders it
-    // as a page it "couldn't measure".
+    // Visreg is opted out, so its phone viewport must not add a row.
     const test = makeTest({
-      testTypes: ['visreg', 'audit'],
-      config: { visreg: { viewports: ['desktop'] }, audit: { viewports: ['desktop'] } },
+      testTypes: ['perf', 'audit'],
+      config: { visreg: { viewports: ['phone'] }, audit: { viewports: ['desktop'] } },
     });
-    expect(labels(test, [auditStage, a11yStage])).toEqual(['desktop']);
+    expect(labels(test, [auditStage, visregStage])).toEqual(['desktop']);
   });
 
-  it('keeps that category once the test declares it', () => {
+  it('scans accessibility at the viewports of visreg, also where the audit does not run', () => {
     const test = makeTest({
       testTypes: ['visreg', 'audit', 'accessibility'],
-      config: { visreg: { viewports: ['desktop'] }, audit: { viewports: ['desktop'] } },
+      config: { visreg: { viewports: ['phone'] }, audit: { viewports: ['desktop'] } },
     });
+    expect(labels(test, [a11yStage])).toEqual(['phone']);
     expect(labels(test, [auditStage, a11yStage]).sort()).toEqual(['desktop', 'phone']);
   });
 });

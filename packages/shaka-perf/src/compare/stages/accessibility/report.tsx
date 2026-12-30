@@ -9,14 +9,12 @@ import {
   DetailedArtifactDialog,
   ImageViewport,
   OldRunChip,
-  StageArtifact,
-  StageArtifactTitle,
   StageNote,
 } from '../../../report-ui/artifacts';
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { FullReportOnly } from '../../../report-ui';
 import type { StageRenderEntry } from '../../../stage/stage';
-import { ReportHeading } from '../../../report-ui/sections';
+import { ReportHeading, ReportSection } from '../../../report-ui/sections';
 import {
   hotspotZIndex,
   impactColor,
@@ -512,8 +510,7 @@ export function AccessibilityCompareArtifactView({
   if (rows.length === 0) return null;
 
   return (
-    <StageArtifact>
-      <StageArtifactTitle title="accessibility" />
+    <ReportSection sectionKey="visreg:accessibility" title="Accessibility" nested>
       <div className="stage-stack">
         {rows.map((entry) => (
           <div key={entry.executionDetails.viewport.label} className="stage-stack__viewport">
@@ -521,8 +518,12 @@ export function AccessibilityCompareArtifactView({
           </div>
         ))}
       </div>
-    </StageArtifact>
+    </ReportSection>
   );
+}
+
+function findingCountFields({ new: added, fixed, changed, unchanged }: AccessibilityCompareResult['summary']): Record<string, string> {
+  return { new: String(added), fixed: String(fixed), changed: String(changed), unchanged: String(unchanged) };
 }
 
 function AccessibilityCompareViewport({
@@ -558,7 +559,10 @@ function AccessibilityCompareViewport({
               className="a11y-compare-card__inspect"
               href={result.comparisonArtifactHref ?? '#'}
               label={`${viewportLabel} accessibility comparison`}
-              executionDetails={entry.executionDetails}
+              executionDetails={{
+                ...entry.executionDetails,
+                stageMetadata: { ...findingCountFields(result.summary), ...entry.executionDetails.stageMetadata },
+              }}
               body={<CompareFindingsDialog result={result} viewportLabel={viewportLabel} />}
             >
               inspect

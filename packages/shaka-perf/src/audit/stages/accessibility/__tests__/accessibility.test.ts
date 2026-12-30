@@ -35,10 +35,7 @@ jest.mock('sharp', () => jest.fn(() => ({
   metadata: jest.fn(async () => ({ width: 100, height: 80 })),
 })));
 
-import {
-  DEFAULT_ACCESSIBILITY_STAGE_CONFIG,
-  type AccessibilityStageConfig,
-} from '../config';
+import type { AccessibilityStageConfig } from '../config';
 import { normalizeViolation, projectAccessibilityRawArtifact } from '../artifacts';
 import {
   collectConfiguredFilterOptions,
@@ -54,17 +51,16 @@ import { AccessibilityStage } from '../stage';
 import { resolveDialogFilterSelection } from '../report-dialog';
 import type { AccessibilityRawArtifact, AccessibilityResult, AccessibilityViolation } from '../types';
 import { DESKTOP_VIEWPORT } from 'shaka-shared';
-import type { AbTestDefinition } from 'shaka-shared';
+import type { AbTestDefinition, AccessibilityConfigInput } from 'shaka-shared';
 import type { StageRuntime, TestContext } from '../../../../stage/stage';
 import type { WorkerPool } from '../../../../pipeline/worker-pool';
 import { applyPerTestConfigOverrides } from '../../../../effective-config';
 import { buildAbTestsConfig } from '../../../../config';
-import { DEFAULT_ACCESSIBILITY_TAGS } from '../../../../config';
 
 // Launch options carry no defaults — the pipeline builder always supplies
 // them; tests do the same.
 const TEST_STAGE_CONFIG: AccessibilityStageConfig = {
-  ...DEFAULT_ACCESSIBILITY_STAGE_CONFIG,
+  accessibility: { tags: [], disableRules: [] },
   playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
 };
 
@@ -77,9 +73,16 @@ describe('accessibility self-contained report stripping', () => {
   });
 });
 
-describe('accessibility config defaults', () => {
-  it('uses the shared accessibility tag defaults', () => {
-    expect(DEFAULT_ACCESSIBILITY_STAGE_CONFIG.tags).toEqual([...DEFAULT_ACCESSIBILITY_TAGS]);
+describe('audit.accessibility', () => {
+  const stage = (accessibility: AccessibilityStageConfig['accessibility']) => new AccessibilityStage({ ...TEST_STAGE_CONFIG, accessibility });
+  const test = (accessibility?: AccessibilityConfigInput) => ({ config: { audit: { accessibility } } }) as AbTestDefinition;
+  const settings = { tags: [], disableRules: [] };
+
+  it('turns the scan off for the file, and a test wins over the file', () => {
+    expect(stage('disabled').applies(test(), DESKTOP_VIEWPORT)).toBe(false);
+    expect(stage('disabled').applies(test('enabled'), DESKTOP_VIEWPORT)).toBe(true);
+    expect(stage('disabled').applies(test({ disableRules: ['image-alt'] }), DESKTOP_VIEWPORT)).toBe(true);
+    expect(stage(settings).applies(test('disabled'), DESKTOP_VIEWPORT)).toBe(false);
   });
 });
 
@@ -126,7 +129,6 @@ describe('accessibility artifact projection', () => {
     };
 
     const result = projectAccessibilityRawArtifact(raw, {
-      failOnViolation: true,
       rawArtifactHref: 'checkout/artifacts/accessibility-report.json',
     });
     const node = result.scans[0].violations[0].nodes[0];
@@ -222,7 +224,6 @@ describe('accessibility report filtering', () => {
 
   it('filter helpers do not change total violations or failure semantics', () => {
     const result = accessibilityResult({
-      failOnViolation: true,
       violations: [
         violation('button-name', ['best-practice']),
         violation('color-contrast', ['wcag2aa']),
@@ -237,7 +238,6 @@ describe('accessibility report filtering', () => {
 
     expect(visible.map((candidate) => candidate.ruleId)).toEqual(['color-contrast']);
     expect(result.totalViolations).toBe(2);
-    expect(result.failOnViolation).toBe(true);
   });
 
   it('normalizes shared filter selection when report-wide options change', () => {
@@ -326,7 +326,6 @@ describe('accessibility artifact ownership', () => {
       }],
     };
     const result = projectAccessibilityRawArtifact(raw, {
-      failOnViolation: true,
       rawArtifactHref: 'checkout/artifacts/accessibility-report.json',
     });
 
@@ -452,16 +451,13 @@ function accessibilityResult({
     disableRules: [],
     includeRules: null,
   },
-  failOnViolation = true,
   violations,
 }: {
   effectiveConfig?: AccessibilityResult['effectiveConfig'];
-  failOnViolation?: boolean;
   violations: AccessibilityViolation[];
 }): AccessibilityResult {
   return {
     totalViolations: violations.length,
-    failOnViolation,
     effectiveConfig,
     scans: [{
       viewportLabel: 'desktop',

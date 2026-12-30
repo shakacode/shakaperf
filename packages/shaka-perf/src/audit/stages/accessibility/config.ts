@@ -5,14 +5,15 @@
  * License in LICENSE.md.
  */
 
-import type { AccessibilityConfig, PlaywrightOptions } from '../../../config';
-import { DEFAULT_ACCESSIBILITY_TAGS } from './defaults';
+import type { AccessibilityConfig, AccessibilitySettings, PlaywrightOptions } from '../../../config';
 
-export interface AccessibilityStageConfig extends Omit<AccessibilityConfig, 'viewports'> {
+export interface AccessibilityStageConfig {
+  /** The file's `audit.accessibility`; a test's own wins. */
+  accessibility: AccessibilityConfig;
   /**
    * File-level LAUNCH options for this stage — `resolvePlaywrightOptions(config,
-   * 'accessibility')` (i.e. `shared.playwrightOptions`; accessibility has no
-   * category override), handed in by the pipeline builder. Launch-only: the
+   * 'accessibility')` (i.e. `shared.playwrightOptions` with
+   * `visreg.playwrightOptions` over it), handed in by the pipeline builder. Launch-only: the
    * browser is launched once per worker slot and reused, so `browser`/`args`/
    * `browser`/`args` can't vary per-test. The per-scan context/navigation/timeout
    * options (`ignoreHTTPSErrors`, `waitTimeout`, `gotoParameters`) are re-resolved
@@ -22,17 +23,13 @@ export interface AccessibilityStageConfig extends Omit<AccessibilityConfig, 'vie
   playwrightOptions: PlaywrightOptions;
 }
 
-// No `playwrightOptions` here: launch options have no hidden defaults — the
-// pipeline builder always hands in the resolved `shared.playwrightOptions`.
-export const DEFAULT_ACCESSIBILITY_STAGE_CONFIG: Omit<AccessibilityStageConfig, 'playwrightOptions'> = {
-  tags: [...DEFAULT_ACCESSIBILITY_TAGS],
-  disableRules: [],
-  includeRules: undefined,
-  failOnViolation: true,
-};
-
 export interface AccessibilityEffectiveConfig {
   tags: string[];
   disableRules: string[];
   includeRules: string[] | null;
+}
+
+export function effectiveAccessibilityConfig(settings: AccessibilitySettings): AccessibilityEffectiveConfig {
+  const { tags, disableRules, includeRules } = settings;
+  return { tags, disableRules, includeRules: includeRules ?? null };
 }

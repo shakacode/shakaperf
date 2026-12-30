@@ -167,8 +167,8 @@ abTest('Cart', {
 }, async ({ page }) => { /* ... */ });
 ```
 
-Viewport narrowing is per-category: `config.visreg.viewports` narrows only
-visreg — perf, audit, and accessibility each have their own
+Viewport narrowing is per-category: `config.visreg.viewports` narrows visreg
+and the accessibility scan that runs on its page — perf and audit each have their own
 `config.<category>.viewports`, so a test can be desktop-only for visreg while
 still benching on the phone. To narrow every category at once, set
 `config.shared.viewports` instead; it supplies the default for each category
@@ -180,6 +180,12 @@ config.<category>.viewports   (per-test)     most specific
 config.shared.viewports       (per-test)
 shared.viewports              (file)         least specific — defaults to desktop + phone
 ```
+
+`config.visreg.accessibility: 'disabled'` turns that scan off, at both levels
+too. Instead of the default `'enabled'` it also takes settings: `tags`,
+`disableRules` and `includeRules`;
+`audit` has its own in `config.audit.accessibility`, and scans at
+`visreg.viewports` as well.
 
 An explicit file-level `<category>.viewports` therefore beats a per-test
 `config.shared.viewports`. Every label in any of these must be defined in

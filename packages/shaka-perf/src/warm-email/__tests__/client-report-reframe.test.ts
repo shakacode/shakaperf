@@ -134,7 +134,6 @@ function a11y(url: string, fixture: A11yFixture, pageId: string): AccessibilityR
   return {
     scans: [scan],
     totalViolations: violations.length,
-    failOnViolation: true,
     effectiveConfig: { tags: [], disableRules: [], includeRules: null },
   };
 }
@@ -197,6 +196,21 @@ const basePage = (overrides: Partial<PageFixture> = {}): PageFixture => ({
 });
 
 describe('cost-of-pain reframe model', () => {
+  it('does not list a page the audit was not asked to measure', async () => {
+    const dir = writeResults([
+      basePage(),
+      basePage({ id: 'scan-only', name: 'Scan only', startingPath: '/scan-only', metrics: {}, a11y: { violations: [{ ruleId: 'image-alt', impact: 'serious' }] } }),
+    ]);
+    fs.writeFileSync(path.join(dir, 'scan-only', 'audit.json'), JSON.stringify({
+      ...executionFixture(), shakaPerfVersion, kind: 'skipped', stage: stageIds.audit, reason: 'phone not in audit.viewports',
+    }));
+
+    const result = await renderClientReport(dir);
+    expect(result.pageCount).toBe(1);
+    expect(result.html).not.toContain('measure this page');
+    expect(result.html).toContain('Scan only');
+  });
+
   it('assembles every Cost C builder slot from one synthesized audit', async () => {
     const result = await renderClientReport(writeResults([
       basePage({

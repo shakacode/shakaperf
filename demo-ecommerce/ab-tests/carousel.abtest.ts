@@ -20,7 +20,9 @@ abTest('Carousel Demo - Without stubbing or overriding CSS', {
   testTypes: ['perf'],
   config: {
     // Per-test viewports are per-category — pin audit too, or it runs this
-    // test at its own default (desktop + phone).
+    // test at its own default (desktop + phone). `audit` scans accessibility
+    // at visreg's viewports.
+    visreg: { viewports: ['phone'] },
     perf: { viewports: ['phone'] },
     audit: { viewports: ['phone'] },
     // Plain page load — safe to scan for AI legibility (see homepage.abtest.ts).

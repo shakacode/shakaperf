@@ -12,7 +12,7 @@ import * as path from 'path';
 import {
   DEMO_CWD, EXPERIMENT_CLONE_PATH,
   CONTROL_PORT, EXPERIMENT_PORT,
-  env, restoreProductsSelector, stage, startServers, waitForPort,
+  assertPlainNonZeroExit, env, readAuditReport, restoreProductsSelector, stage, startServers, waitForPort,
 } from './helpers';
 
 // `shaka-perf audit` writes per-test artifacts (Lighthouse reports,
@@ -71,11 +71,20 @@ test('shaka-perf audit produces frames whose blue + red click chips coincide @au
   // ai_summary is skipped: its claude-written sentences vary run to run,
   // which would churn the baseline log for zero OCR signal.
   await stage('Running shaka-perf audit --filter for Products + Form Login', () => {
-    execSync(
-      'yarn shaka-perf audit --skip-stages ai_summary --filter="Products - Electronics Filter|Form Login"',
-      { cwd: DEMO_CWD, env, stdio: 'inherit', timeout: 20 * 60 * 1000 },
-    );
+    try {
+      execSync(
+        'yarn shaka-perf audit --skip-stages ai_summary --filter="Products - Electronics Filter|Form Login"',
+        { cwd: DEMO_CWD, env, stdio: 'inherit', timeout: 20 * 60 * 1000 },
+      );
+    } catch (e) {
+      // The demo has accessibility problems on purpose, and they fail the audit.
+      assertPlainNonZeroExit(e, 'shaka-perf audit');
+    }
   });
+  const errored = readAuditReport(AUDIT_RESULTS_DIR).tests
+    .filter((t) => t.outcomes.some((o) => o.kind === 'error'))
+    .map((t) => t.name);
+  expect(errored, 'only accessibility problems may fail the audit').toEqual([]);
 
   // Every per-test directory should have timeline metadata describing at
   // least one frame, and every frame image the metadata references must

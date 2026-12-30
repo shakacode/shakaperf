@@ -6,6 +6,7 @@
  */
 
 import type { BisectCategory, BisectReportModel } from './types';
+import { compareCategoriesForBisect } from '../../src/compare/bisect/types';
 import type { ReportStage } from '../../src/pipeline/pipeline-artifacts';
 
 export type BisectSelection =
@@ -60,7 +61,7 @@ export function stageNamesForCategories(
   visibleStageNames: ReadonlySet<string>,
   categories: ReadonlySet<BisectCategory>,
 ): Set<string> {
-  const reportCategories = new Set<ReportStage['category']>(categories);
+  const reportCategories = new Set<string>(compareCategoriesForBisect(categories));
   return new Set(
     stages
       .filter((stage) => visibleStageNames.has(stage.name) && reportCategories.has(stage.category))

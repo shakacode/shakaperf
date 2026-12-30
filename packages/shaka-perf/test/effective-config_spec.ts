@@ -296,7 +296,7 @@ describe('applyPerTestConfigOverrides validation', function () {
 
     const effective = applyPerTestConfigOverrides(fileConfig(), testDef('Upsell', {
       shared: { viewportDefinitions: [DESKTOP, PHONE_TALL] },
-      visreg: pinned, perf: pinned, audit: pinned, accessibility: pinned,
+      visreg: pinned, perf: pinned, audit: pinned,
     }));
 
     assert.deepEqual(labelsFor(effective, 'visreg'), ['desktop', 'phone-tall']);

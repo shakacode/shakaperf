@@ -40,7 +40,7 @@ import {
 } from './run-candidate';
 import { filterFrozenTests } from './test-selection';
 import { writeBadRefTestsAtomic } from './state';
-import type { BisectCategory, BisectSession } from './types';
+import { compareCategoriesForBisect, type BisectCategory, type BisectSession } from './types';
 import {
   writePreparedRepairArtifacts,
   type PreparedBisectRepairArtifact,
@@ -301,7 +301,8 @@ class CandidateCompareRunner implements CandidateComparison {
       tests: filterFrozenTests(this.options.frozenTests, this.options.cwd, request.tests),
       controlURL: this.options.controlURL,
       experimentURL: this.options.experimentURL,
-      categories: [...request.categories],
+      categories: compareCategoriesForBisect(request.categories),
+      skipMissingSelectors: !request.categories.includes('visreg'),
       skipReport: true,
       headed: this.options.headed,
     });

@@ -203,7 +203,7 @@ describe.each(['compare', 'audit'] as const)('%s --viewport', (command) => {
   it('honors per-category viewport restrictions within a selected test', async () => {
     tests = [{ ...definition('Split'), config: {
       [stages[0]!]: { viewports: ['desktop'] },
-      [stages[1]!]: { viewports: ['phone'] },
+      [command === 'compare' ? 'perf' : 'visreg']: { viewports: ['phone'] },
     } }];
     await run('--viewport', 'phone');
     expect(measured).toEqual([`Split:phone:${stages[1]}`]);
@@ -306,7 +306,7 @@ describe.each(['compare', 'audit'] as const)('%s --viewport', (command) => {
     const actual = jest.requireActual<typeof import('../../audit/pipeline')>('../../audit/pipeline');
     const pipeline = actual.createAuditPipeline({
       parallelism: 1,
-      accessibility: { ...built.accessibility, playwrightOptions: built.shared.playwrightOptions },
+      accessibility: { accessibility: built.audit.accessibility, playwrightOptions: built.shared.playwrightOptions },
       agentReadiness: { ...built.agentReadiness, playwrightOptions: built.shared.playwrightOptions },
     });
     const test = definition('Phone coverage', ['phone']);
@@ -344,7 +344,7 @@ describe.each(['compare', 'audit'] as const)('%s --viewport', (command) => {
     const actual = jest.requireActual<typeof import('../../audit/pipeline')>('../../audit/pipeline');
     const pipeline = actual.createAuditPipeline({
       parallelism: 1,
-      accessibility: { ...built.accessibility, playwrightOptions: built.shared.playwrightOptions },
+      accessibility: { accessibility: built.audit.accessibility, playwrightOptions: built.shared.playwrightOptions },
       agentReadiness: { ...built.agentReadiness, playwrightOptions: built.shared.playwrightOptions },
     });
     const coverage = path.join(cwd, 'coverage.json');

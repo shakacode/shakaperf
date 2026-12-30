@@ -33,7 +33,7 @@ export type CaptureScreenshotFn = (
 ) => Promise<Buffer | null>;
 
 /** Injected collaborators — defaulted to the real implementations; overridden in tests. */
-export interface CompareAttemptsDeps extends Pick<VisregRunRuntime, 'incrementVisualRoundCounts' | 'captureFailure'> {
+export interface CompareAttemptsDeps extends Pick<VisregRunRuntime, 'incrementVisualRoundCounts' | 'captureFailure' | 'inspectPage' | 'skipMissingSelectors'> {
   captureScreenshot: CaptureScreenshotFn;
   createSide?: CreateSideFn;
   preparePage?: PreparePageFn;
@@ -89,6 +89,8 @@ interface CaptureComparisonSideParams {
   preparePage: PreparePageFn;
   captureScreenshot: CaptureScreenshotFn;
   captureFailure?: NonNullable<CompareAttemptsDeps['captureFailure']>;
+  inspectPage?: CompareAttemptsDeps['inspectPage'];
+  skipMissingSelectors?: boolean;
 }
 
 /**
@@ -135,14 +137,16 @@ async function captureComparisonSide(
       const screenshot = await captureScreenshot(side.page, run.selector);
       if (!screenshot) {
         const pageLabel = isControl ? 'reference page' : 'test page';
-        throw new Error(
-          `Selector "${run.selector}" not found on ${pageLabel} for "${scenario.label}"`,
-        );
+        const message = `Selector "${run.selector}" not found on ${pageLabel} for "${scenario.label}"`;
+        if (!params.skipMissingSelectors) throw new Error(message);
+        logger.log(`${message}, skipping its screenshot`);
+        continue;
       }
       captures.set(run.selector, screenshot);
     }
 
     assertConsoleClean(side.context);
+    await params.inspectPage?.(side.page, isControl);
 
     return captures;
   });
@@ -159,7 +163,8 @@ async function captureComparisonSide(
  *
  * Three outcomes only: pass, mismatch, or throw. Selectors are expected to
  * exist on both pages on every attempt — a null capture throws, and the
- * framework's unit-level retry/error reporting takes it from there.
+ * framework's unit-level retry/error reporting takes it from there. With
+ * `skipMissingSelectors` the selector is left out of the outcomes instead.
  */
 export async function runCompareAttempts(
   deps: CompareAttemptsDeps,
@@ -252,6 +257,8 @@ export async function runCompareAttempts(
       preparePage,
       captureScreenshot,
       captureFailure: deps.captureFailure,
+      inspectPage: deps.inspectPage,
+      skipMissingSelectors: deps.skipMissingSelectors,
     };
     const captureSide = (url: string, isControl: boolean) =>
       withLogPrefix(
@@ -265,8 +272,13 @@ export async function runCompareAttempts(
 
     for (const run of runs) {
       if (run.done) continue;
-      const refBuffer = refCaptures.get(run.selector)!;
-      const testBuffer = testCaptures.get(run.selector)!;
+      const refBuffer = refCaptures.get(run.selector);
+      const testBuffer = testCaptures.get(run.selector);
+      // Only possible with skipMissingSelectors; otherwise the capture threw.
+      if (!refBuffer || !testBuffer) {
+        run.done = true;
+        continue;
+      }
 
       // Frames are content-addressed, so identical re-captures are no-ops and
       // the pools only grow by genuinely new frames.
@@ -284,8 +296,9 @@ export async function runCompareAttempts(
     }
   }
 
-  return runs.map((run) => {
-    const result = run.result!;
+  return runs.flatMap((run) => {
+    const { result } = run;
+    if (!result) return [];
     if (!result.pass) {
       logger.log(`No matching pair for "${scenario.label}" [${run.selector}] across ${run.control.length} control × ${run.experiment.length} experiment frames. Closest: ${result.leastDiffPixels} diff pixels.`);
     }

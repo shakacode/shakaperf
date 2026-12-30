@@ -92,11 +92,8 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
           parallelism: config.shared.parallelism,
           lighthouseConfig: config.audit.lighthouseConfig,
           accessibility: {
-            tags: config.accessibility.tags,
-            disableRules: config.accessibility.disableRules,
-            includeRules: config.accessibility.includeRules,
+            accessibility: config.audit.accessibility,
             playwrightOptions: resolvePlaywrightOptions(config, 'accessibility'),
-            failOnViolation: config.accessibility.failOnViolation,
           },
           agentReadiness: {
             enabled: config.agentReadiness.enabled,

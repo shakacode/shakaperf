@@ -5,90 +5,35 @@
  * License in LICENSE.md.
  */
 
-import type { Browser } from 'playwright-core';
-import type { PoolWorkerState, WorkerPool } from '../../../pipeline/worker-pool';
+import type { AccessibilityEffectiveConfig } from '../../../audit/stages/accessibility/config';
 import type { TestContext } from '../../../stage/stage';
-import {
-  type AccessibilityEffectiveConfig,
-  type AccessibilityStageConfig,
-} from '../../../audit/stages/accessibility/config';
-import {
-  AccessibilityPageScanError,
-  captureAccessibilityFailureMedia,
-  launchAccessibilityBrowser,
-  scanAccessibilityPage,
-} from '../../../audit/stages/accessibility/scan';
-import { StageFailureError } from '../../../stage/stage-failure';
-import { formatLogPrefix } from '../../../pipeline/log-prefix-format';
-import { withLogPrefix } from '../../../visreg/core/util/testContext';
 import type {
   AccessibilityViolation,
 } from '../../../audit/stages/accessibility/types';
 import type {
   AccessibilityCompareFinding,
   AccessibilityCompareResult,
-  AccessibilityCompareSide,
   AccessibilityCompareSummary,
   AccessibilityFindingSide,
   AccessibilitySideScan,
 } from './types';
 
-interface AccessibilityCompareSlotState extends PoolWorkerState {
-  accessibilityCompareBrowser?: Browser;
-}
-
 const MAX_NODE_HTML_CHARS = 500;
 const MAX_NODE_FAILURE_SUMMARY_CHARS = 2000;
 
-async function disposeAccessibilityCompareBrowser(state: Record<string, unknown>): Promise<void> {
-  const slot = state as AccessibilityCompareSlotState;
-  const browser = slot.accessibilityCompareBrowser;
-  if (!browser) return;
-  slot.accessibilityCompareBrowser = undefined;
-  await browser.close().catch(() => {});
-}
-
-export async function runAccessibilityCompareStage(
+export async function compareAccessibility(
   ctx: TestContext,
-  workerPool: WorkerPool,
-  config: AccessibilityStageConfig,
+  effectiveConfig: AccessibilityEffectiveConfig,
+  control: AccessibilitySideScan,
+  experiment: AccessibilitySideScan,
 ): Promise<AccessibilityCompareResult> {
-  return workerPool.submit(async (state) => {
-    const slot = workerPool.getWorkerState<AccessibilityCompareSlotState>(
-      state,
-      disposeAccessibilityCompareBrowser,
-    );
-    if (!slot.accessibilityCompareBrowser) {
-      slot.accessibilityCompareBrowser = await launchAccessibilityBrowser(config, ctx.runtime.headed);
-    }
-    return scanAccessibilityComparison(ctx, slot.accessibilityCompareBrowser, config);
-  }, { key: `${ctx.testAndViewportId}:accessibility` });
-}
-
-async function scanAccessibilityComparison(
-  ctx: TestContext,
-  browser: Browser,
-  config: AccessibilityStageConfig,
-): Promise<AccessibilityCompareResult> {
-  const acc = ctx.config.accessibility;
-  const effective = { tags: acc.tags, disableRules: acc.disableRules, includeRules: acc.includeRules ?? null };
-  const [control, experiment] = await Promise.all([
-    scanSide(ctx, browser, effective, config, 'control', ctx.controlURL),
-    scanSide(ctx, browser, effective, config, 'experiment', ctx.experimentURL),
-  ]);
   const findings = control.blocked || experiment.blocked
     ? []
     : compareScans(control, experiment);
   const result = projectCompareResultForReport({
     control,
     experiment,
-    effectiveConfig: {
-      tags: effective.tags,
-      disableRules: effective.disableRules,
-      includeRules: effective.includeRules,
-    },
-    // Per-test effective, like tags/disableRules/includeRules above.
-    failOnViolation: acc.failOnViolation,
+    effectiveConfig,
     findings,
     summary: summarizeFindings(findings, control, experiment),
   });
@@ -97,78 +42,6 @@ async function scanAccessibilityComparison(
     result,
   );
   return result;
-}
-
-// Each side runs under its own log-prefix column, so a failure thrown from
-// inside names the side it came from — the same way visreg labels a failing
-// side rather than its concurrent sibling.
-function scanSide(
-  ctx: TestContext,
-  browser: Browser,
-  effective: AccessibilityEffectiveConfig,
-  config: AccessibilityStageConfig,
-  side: AccessibilityCompareSide,
-  url: string,
-): Promise<AccessibilitySideScan> {
-  return withLogPrefix(
-    formatLogPrefix(side),
-    () => scanSideUnprefixed(ctx, browser, effective, config, side, url),
-  );
-}
-
-async function scanSideUnprefixed(
-  ctx: TestContext,
-  browser: Browser,
-  effective: AccessibilityEffectiveConfig,
-  config: AccessibilityStageConfig,
-  side: AccessibilityCompareSide,
-  url: string,
-): Promise<AccessibilitySideScan> {
-  try {
-    const result = await scanAccessibilityPage(ctx, browser, effective, config, {
-      url,
-      isControl: side === 'control',
-      screenshotFilename: `${side}-accessibility-screenshot.png`,
-      captureFailure: async ({ page }) => ({
-        media: await captureAccessibilityFailureMedia(
-          ctx,
-          page,
-          `${side}-accessibility-failure-screenshot.png`,
-        ),
-      }),
-    });
-    const rawFilename = `${side}-accessibility-report.json`;
-    const rawArtifactHref = await ctx.artifacts.writeJson(rawFilename, {
-      side,
-      testName: ctx.test.name,
-      url: result.url,
-      blocked: result.blocked,
-      effectiveConfig: {
-        tags: effective.tags,
-        disableRules: effective.disableRules,
-        includeRules: effective.includeRules,
-      },
-      axe: result.axeResults,
-    });
-    return {
-      side,
-      url: result.url,
-      rawArtifactHref,
-      screenshot: result.screenshot,
-      violations: result.violations,
-      blocked: result.blocked,
-    };
-  } catch (err) {
-    // Unwrapped so the report names the real cause, and re-wrapped as a stage
-    // failure only when there is a screenshot to attach — like the audit stage.
-    if (err instanceof AccessibilityPageScanError) {
-      if (err.artifacts.media) {
-        throw new StageFailureError(err.cause, { media: err.artifacts.media });
-      }
-      throw err.cause;
-    }
-    throw err;
-  }
 }
 
 interface GroupedFinding {

@@ -52,7 +52,7 @@ function scan(violations: AccessibilityViolation[]): AccessibilityScan {
 }
 
 function result(scans: AccessibilityScan[]): AccessibilityResult {
-  return { scans, totalViolations: 0, failOnViolation: true, effectiveConfig: { tags: [], disableRules: [], includeRules: null } };
+  return { scans, totalViolations: 0, effectiveConfig: { tags: [], disableRules: [], includeRules: null } };
 }
 
 function page(a11y?: AccessibilityResult): PagePerf {

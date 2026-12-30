@@ -224,7 +224,6 @@ function reportData(accessibility: AccessibilityResult): ReportData {
           ...accessibility.effectiveConfig,
           includeRules: accessibility.effectiveConfig.includeRules ?? undefined,
           engineOptions: { browser: 'chromium' },
-          failOnViolation: accessibility.failOnViolation,
         },
       },
     },
@@ -270,7 +269,6 @@ function accessibilityResult({
 }): AccessibilityResult {
   return {
     totalViolations: violations.length,
-    failOnViolation: true,
     effectiveConfig,
     scans: [{
       viewportLabel: 'desktop',

@@ -147,6 +147,15 @@ it('attempt 0 clean match: passes without retrying, not flagged saved-by-retries
   expect(sleeps).toEqual([]);
 });
 
+it('hands every attempt\'s pages to inspectPage', async () => {
+  const { deps } = makeDeps((attempt, side) =>
+    attempt === 0 ? png(side === 'ref' ? RED : BLUE) : png(GREEN));
+  const inspectPage = jest.fn(async () => {});
+  await run({ ...deps, inspectPage }, makeConfig());
+
+  expect(inspectPage.mock.calls.map((call: unknown[]) => call[1]).sort()).toEqual([false, false, true, true]);
+});
+
 it('mismatch then match on retry: passes and is flagged saved-by-retries', async () => {
   const { deps, sleeps, counts } = makeDeps((attempt, side) =>
     attempt === 0 ? png(side === 'ref' ? RED : BLUE) : png(GREEN));
@@ -266,6 +275,15 @@ it('missing selector throws, with the attempt sides still disposed', async () =>
   await expect(run(deps, makeConfig())).rejects.toThrow('Selector "document" not found on reference page');
   await new Promise<void>((resolve) => setImmediate(resolve));
   expect(counts()).toMatchObject({ created: 2, disposed: 2 });
+});
+
+it('skipMissingSelectors leaves the missing selector out and still inspects both pages', async () => {
+  const { deps, counts } = makeDeps((_attempt, side) => (side === 'ref' ? png(BLUE) : null));
+  const inspectPage = jest.fn(async () => {});
+
+  await expect(run({ ...deps, inspectPage, skipMissingSelectors: true }, makeConfig())).resolves.toEqual([]);
+  expect(inspectPage).toHaveBeenCalledTimes(2);
+  expect(counts()).toMatchObject({ created: 2, disposed: 2, captureCalls: 2 });
 });
 
 describe('browser console verdict', () => {

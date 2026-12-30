@@ -5,7 +5,6 @@
  * License in LICENSE.md.
  */
 
-export { AccessibilityCompareStage } from './stage';
 export type {
   AccessibilityCompareFinding,
   AccessibilityCompareResult,

@@ -74,7 +74,7 @@ export function runDetailsFixture(pipelineName: 'compare' | 'audit', reportMode:
   const data: ReportData = {
     meta: { title: `${pipelineName} report`, pipelineName, generatedAt: secondRun, controlUrl: config.shared.controlURL,
       experimentUrl: config.shared.experimentURL, durationMs: 12000, cwd: '/project', errors: [], reportOnly: true, reportMode,
-      pipelineConfig: audit ? { parallelism: 1, accessibility: config.accessibility, agentReadiness: config.agentReadiness } : comparePipelineConfigFromAbTests(config) },
+      pipelineConfig: audit ? { parallelism: 1, accessibility: config.audit.accessibility, agentReadiness: config.agentReadiness } : comparePipelineConfigFromAbTests(config) },
     tests: [result('homepage', 'Homepage', true), result('legacy', 'Older result · no saved metadata', false)],
   };
   if (bisect) data.bisect = {

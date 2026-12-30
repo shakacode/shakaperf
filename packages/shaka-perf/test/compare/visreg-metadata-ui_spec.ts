@@ -1,3 +1,5 @@
+import type { VisregResult } from '../../src/compare/stages/visreg';
+import { visregResult } from '../../src/compare/__tests__/fixtures/visreg-result';
 import { stageIds } from '../../src/stage/stage-ids';
 /*
  * Copyright (c) 2026 ShakaCode LLC.
@@ -33,11 +35,11 @@ function fixture() {
     ...saved,
     stage: stageIds.visreg,
     executionDetails: { ...saved.executionDetails, stageMetadata: { viewport: 'desktop' }, recoveredAfterRetries: true, taskRetries: 1, taskRetryLimit: 2 },
-    measurement: [{
+    measurement: visregResult([{
       selector: 'document', controlImage: image, experimentImage: image,
-      diffImage: null, misMatchPercentage: 0, savedByRetries: true,
+      diffImage: null, misMatchPercentage: 0, diffPixels: 0, threshold: 0, diffBbox: null, savedByRetries: true,
       visualComparisonCount: 2, visualComparisonLimit: 3,
-    }],
+    }]),
   }, {
     ...saved,
     stage: stageIds.perf,
@@ -70,7 +72,7 @@ describe('visual preview metadata', () => {
       if (params.has('mixed')) {
         const test = responseData.tests[0]!;
         const desktop = test.outcomes[0]!;
-        const measurement = desktop.measurement as Record<string, unknown>[];
+        const { screenshots } = desktop.measurement as VisregResult;
         const phoneRunId = '2026-10-22T00:00:00Z';
         const phoneSource = 'newer phone source <script>window.sourceExecuted=true</script>';
         const phone = {
@@ -80,7 +82,7 @@ describe('visual preview metadata', () => {
             testSourceHref: params.has('missing') ? null : 'data:text/plain;charset=utf-8,' + encodeURIComponent(phoneSource),
             recoveredAfterRetries: false, taskRetries: 0, taskRetryLimit: 8,
           },
-          measurement: [{ ...measurement[0], visualComparisonCount: 1, savedByRetries: false }],
+          measurement: visregResult([{ ...screenshots[0]!, visualComparisonCount: 1, savedByRetries: false }]),
         };
         test.outcomes = [desktop, phone, {
           kind: 'skipped', stage: stageIds.perf, reason: 'Not selected',
@@ -229,15 +231,15 @@ describe('visual preview metadata', () => {
     second.viewportArtifactPaths = [{ viewport: 'desktop', path: 'results/checkout/desktop' }];
     second.outcomes.forEach(outcome => { delete outcome.logs; });
     const outcome = second.outcomes[0]!;
-    const [base] = outcome.measurement as Record<string, unknown>[];
+    const { screenshots: [base] } = outcome.measurement as VisregResult;
     const cases = [
       { selector: '#header', mismatch: '0.00%', comparisons: '1/3', diffImage: null },
       { selector: '[data-label="a · #header"]', mismatch: '2.50%', comparisons: '2/3', diffImage: image },
     ];
-    outcome.measurement = cases.map(({ selector, mismatch, comparisons, diffImage }) => ({
-      ...base, selector, diffImage, misMatchPercentage: parseFloat(mismatch),
+    outcome.measurement = visregResult(cases.map(({ selector, mismatch, comparisons, diffImage }) => ({
+      ...base!, selector, diffImage, misMatchPercentage: parseFloat(mismatch),
       visualComparisonCount: parseInt(comparisons, 10), savedByRetries: false,
-    }));
+    })));
     outcome.executionDetails = {
       ...outcome.executionDetails,
       stageMetadata: {

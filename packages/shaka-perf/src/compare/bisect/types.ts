@@ -7,6 +7,19 @@
 
 export type BisectCategory = 'visreg' | 'perf' | 'accessibility';
 
+type CompareCategory = 'visreg' | 'perf';
+
+/** The `--categories` name that measures each kind of regression. */
+export const COMPARE_CATEGORY_FOR_BISECT = {
+  visreg: 'visreg',
+  perf: 'perf',
+  accessibility: 'visreg',
+} as const satisfies Record<BisectCategory, CompareCategory>;
+
+export function compareCategoriesForBisect(categories: Iterable<BisectCategory>): CompareCategory[] {
+  return [...new Set([...categories].map((category) => COMPARE_CATEGORY_FOR_BISECT[category]))];
+}
+
 export type BisectRepairKind = 'test-harness' | 'build' | 'data' | 'other';
 
 export interface BisectRepairCommand {

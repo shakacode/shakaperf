@@ -21,10 +21,7 @@ import {
 import type { WorkerPool } from '../../../pipeline/worker-pool';
 import { localizedHotspots } from './report-utils';
 import { AccessibilityArtifactView } from './report';
-import {
-  DEFAULT_ACCESSIBILITY_STAGE_CONFIG,
-  type AccessibilityStageConfig,
-} from './config';
+import type { AccessibilityStageConfig } from './config';
 import type { AccessibilityResult, AccessibilityScan } from './types';
 
 export class AccessibilityStage implements Stage<AccessibilityResult> {
@@ -39,14 +36,11 @@ export class AccessibilityStage implements Stage<AccessibilityResult> {
   private readonly config: AccessibilityStageConfig;
 
   constructor(config: AccessibilityStageConfig) {
-    this.config = {
-      ...DEFAULT_ACCESSIBILITY_STAGE_CONFIG,
-      ...config,
-    };
+    this.config = config;
   }
 
-  applies(_test: AbTestDefinition, _viewport: Viewport): boolean {
-    return true;
+  applies(test: AbTestDefinition, _viewport: Viewport): boolean {
+    return (test.config?.audit?.accessibility ?? this.config.accessibility) !== 'disabled';
   }
 
   async run(ctx: TestContext, pool: WorkerPool): Promise<StageRunResult<AccessibilityResult>> {
@@ -64,7 +58,6 @@ export class AccessibilityStage implements Stage<AccessibilityResult> {
   machineReadableSummary(measurement: AccessibilityResult, _ctx: StageRenderContext): JsonValue {
     return {
       totalViolations: measurement.totalViolations,
-      failOnViolation: measurement.failOnViolation,
       scans: measurement.scans.map((scan) => ({
         viewportLabel: scan.viewportLabel,
         url: scan.url,

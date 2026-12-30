@@ -6,12 +6,15 @@
  */
 
 import { stageIds } from '../../stage/stage-ids';
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import type { VisregConfig } from '../../config';
+import { ProblemSection } from '../../report-ui/sections';
 import {
   emptyMachineReadableSummary,
   type Stage,
 } from '../../stage/stage';
+import type { AccessibilityCompareResult } from './accessibility';
+import { AccessibilityCompareArtifactView } from './accessibility/report';
 import { VisregArtifactView } from './visreg/report';
 
 export interface ImageSize {
@@ -62,10 +65,14 @@ export interface VisregArtifact {
   visualComparisonLimit?: number;
 }
 
-export type VisregResult = VisregArtifact[];
+export interface VisregResult {
+  screenshots: VisregArtifact[];
+  /** null when `visreg.accessibility` is 'disabled'. */
+  accessibility: AccessibilityCompareResult | null;
+}
 
 export interface VisregStageConfig
-  extends Omit<VisregConfig, 'viewports' | 'screenshotQuality' | 'screenshotDownScale'> {
+  extends Omit<VisregConfig, 'viewports' | 'screenshotQuality' | 'screenshotDownScale' | 'accessibility'> {
   readonly testPathPattern?: string | undefined;
 }
 
@@ -75,8 +82,14 @@ export function createVisregStage(config: VisregStageConfig): Stage<VisregResult
     name: stageIds.visreg,
     label: 'Visual Diff',
     category: 'visreg',
-    description: 'Capture and compare control vs experiment screenshots.',
-    selfContainedReportStrip: {},
+    description: 'Compare control vs experiment screenshots, and scan both pages with axe.',
+    selfContainedReportStrip: {
+      accessibility: {
+        comparisonArtifactHref: true,
+        control: { rawArtifactHref: true },
+        experiment: { rawArtifactHref: true },
+      },
+    },
     applies() {
       return true;
     },
@@ -92,15 +105,24 @@ export function createVisregStage(config: VisregStageConfig): Stage<VisregResult
         }
         ctx.recordMeasurementOptions({ visualComparisonRoundsStarted });
       }
-      const artifacts = await pool.submit(
+      const measurement = await pool.submit(
         () => runVisregUnit(ctx, config, comparisonCountsBySelector, incrementVisualRoundCounts),
         { key: ctx.testAndViewportId },
       );
       const { label, width, height } = ctx.viewport;
-      return { measurement: artifacts, metadata: { viewport: `${label} ${width} × ${height}` } };
+      return { measurement, metadata: { viewport: `${label} ${width} × ${height}` } };
     },
     renderArtifacts(measurements) {
-      return createElement(VisregArtifactView, { measurements });
+      return createElement(
+        Fragment,
+        null,
+        createElement(ProblemSection, { category: 'visreg' }, createElement(VisregArtifactView, { measurements })),
+        createElement(ProblemSection, { category: 'accessibility' }, createElement(AccessibilityCompareArtifactView, {
+          measurements: measurements.flatMap((entry) => (
+            entry.measurement.accessibility ? [{ ...entry, measurement: entry.measurement.accessibility }] : []
+          )),
+        })),
+      );
     },
     machineReadableSummary: emptyMachineReadableSummary,
   };

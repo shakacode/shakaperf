@@ -42,7 +42,7 @@ import {
   type AccessibilityFilterState,
 } from '../../src/audit/stages/accessibility/report';
 import type { AccessibilityResult } from '../../src/audit/stages/accessibility/types';
-import { ReportSectionVisibilityProvider } from '../../src/report-ui/sections';
+import { ReportSectionVisibilityProvider, VisibleProblemsProvider } from '../../src/report-ui/sections';
 
 const ALL_FILTER_KEY = '__all__';
 
@@ -429,6 +429,7 @@ export function App({
 
   return (
     <ReportSectionVisibilityProvider>
+    <VisibleProblemsProvider value={bisectSelection.kind === 'all' ? null : bisectCategories}>
     <AccessibilityReportFilterProvider value={accessibilityFilterState}>
       <div className={isBisectReport ? 'app app--bisect' : 'app'}>
         <Header meta={data.meta} total={data.tests.length} />
@@ -497,6 +498,7 @@ export function App({
         )}
       </div>
     </AccessibilityReportFilterProvider>
+    </VisibleProblemsProvider>
     </ReportSectionVisibilityProvider>
   );
 }

@@ -13,6 +13,7 @@ import {
   viewportsByStageCategory,
   viewportsForCategory,
 } from '../config';
+import type { AbTestDefinition, AccessibilityConfigInput } from 'shaka-shared';
 import { applyPerTestConfigOverrides } from '../effective-config';
 
 function baseConfig(extra: Record<string, unknown> = {}) {
@@ -36,37 +37,61 @@ const withBrowserConsole = (browserConsole: unknown) =>
   baseConfig({ shared: { browserConsole } });
 
 describe('accessibility config', () => {
-  it('defaults accessibility to desktop and phone axe checks', () => {
+  it('gives visreg and audit the same defaults', () => {
     const config = buildAbTestsConfig(baseConfig());
 
-    // Unset by design — the category falls back to `shared.viewports`.
-    expect(config.accessibility.viewports).toBeUndefined();
-    expect(viewportsForCategory(config, 'accessibility').map((v) => v.label))
-      .toEqual(['desktop', 'phone']);
-    expect(config.accessibility.tags).toEqual([...DEFAULT_ACCESSIBILITY_TAGS]);
-    expect(config.accessibility.disableRules).toEqual([]);
-    expect(config.accessibility.includeRules).toBeUndefined();
-    expect(config.accessibility.failOnViolation).toBe(true);
-    // Launch options live on shared.playwrightOptions now — accessibility
-    // resolves to them with no category override.
+    for (const accessibility of [config.visreg.accessibility, config.audit.accessibility]) {
+      expect(accessibility).toEqual({ tags: [...DEFAULT_ACCESSIBILITY_TAGS], disableRules: [] });
+    }
     expect(resolvePlaywrightOptions(config, 'accessibility')).toMatchObject({
       browser: 'chromium',
       args: ['--no-sandbox'],
     });
   });
 
-  it('maps accessibility viewports into the pipeline stage categories', () => {
-    const config = buildAbTestsConfig(baseConfig({
-      accessibility: { viewports: ['phone'] },
-    }));
+  it("accepts 'enabled', 'disabled' or settings, and names them on anything else", () => {
+    const parse = (accessibility: unknown) => buildAbTestsConfig(baseConfig({ visreg: { accessibility } })).visreg.accessibility;
 
-    expect(viewportsByStageCategory(config).accessibility.map((v) => v.label)).toEqual(['phone']);
+    expect(parse('enabled')).toEqual(parse(undefined));
+    expect(parse('disabled')).toBe('disabled');
+    expect(parse({ tags: ['wcag2a'] })).toEqual({ tags: ['wcag2a'], disableRules: [] });
+    expect(() => parse('off')).toThrow("visreg.accessibility: expected 'enabled', 'disabled' or { tags, disableRules, includeRules }");
+    expect(() => parse({ disableRule: [] })).toThrow("visreg.accessibility: Unrecognized key(s) in object: 'disableRule'");
   });
 
-  it('validates accessibility viewport labels against shared viewportDefinitions', () => {
-    expect(() => buildAbTestsConfig(baseConfig({
-      accessibility: { viewports: ['watch'] },
-    }))).toThrow('accessibility.viewports: unknown viewport label "watch"');
+  it('lets a test replace the setting of the file', () => {
+    const effective = (file: unknown, test: AccessibilityConfigInput) => applyPerTestConfigOverrides(
+      buildAbTestsConfig(baseConfig({ visreg: { accessibility: file } })),
+      { config: { visreg: { accessibility: test } } } as AbTestDefinition,
+    ).visreg.accessibility;
+
+    expect(effective('disabled', { disableRules: ['image-alt'] })).toMatchObject({ disableRules: ['image-alt'] });
+    expect(effective({ disableRules: ['image-alt'] }, 'disabled')).toBe('disabled');
+    expect(effective({ disableRules: ['image-alt'] }, 'enabled')).toMatchObject({ disableRules: [] });
+  });
+
+  it('keeps the options of the two commands apart', () => {
+    const config = buildAbTestsConfig(baseConfig({
+      visreg: { accessibility: 'disabled' },
+      audit: { accessibility: { disableRules: ['color-contrast'] } },
+    }));
+
+    expect(config.visreg.accessibility).toBe('disabled');
+    expect(config.audit.accessibility).toMatchObject({ disableRules: ['color-contrast'] });
+  });
+
+  it('scans in audit at the viewports compare scans at', () => {
+    const config = buildAbTestsConfig(baseConfig({
+      visreg: { viewports: ['desktop'] },
+      audit: { viewports: ['phone'] },
+    }));
+
+    expect(viewportsByStageCategory(config).accessibility.map((v) => v.label)).toEqual(['desktop']);
+  });
+
+  it('rejects the removed top-level section', () => {
+    expect(() => buildAbTestsConfig(baseConfig({ accessibility: { disableRules: ['color-contrast'] } })))
+      .toThrow("Unrecognized key(s) in object: 'accessibility'");
   });
 });
 
@@ -137,7 +162,6 @@ describe('shared.viewports as the per-category default', () => {
     visreg: { viewports: ['tablet'] },
     perf: { viewports: ['tablet'] },
     audit: { viewports: ['tablet'] },
-    accessibility: { viewports: ['tablet'] },
   };
 
   it('leaves an unresolvable shared.viewports alone when no category reads it', () => {
@@ -150,9 +174,9 @@ describe('shared.viewports as the per-category default', () => {
   });
 
   it('rejects the same shared.viewports once a category falls back to it', () => {
-    const { accessibility: _dropped, ...withAccessibilityUnset } = everyCategoryPinnedToTablet;
+    const { perf: _dropped, ...withPerfUnset } = everyCategoryPinnedToTablet;
 
-    expect(() => buildAbTestsConfig(baseConfig(withAccessibilityUnset)))
+    expect(() => buildAbTestsConfig(baseConfig(withPerfUnset)))
       .toThrow('shared.viewports: unknown viewport label "desktop"');
   });
 });
@@ -483,7 +507,8 @@ describe('playwrightOptions', () => {
       args: ['--disable-gpu'],
       waitTimeout: 60_000,
     });
-    // audit / accessibility have no category override — pure shared.
+    // The audit's scan opens the page as visreg does; audit itself has no override.
+    expect(resolvePlaywrightOptions(config, 'accessibility')).toEqual(resolvePlaywrightOptions(config, 'visreg'));
     expect(resolvePlaywrightOptions(config, 'audit')).toEqual({
       browser: 'chromium',
       args: ['--no-sandbox'],
@@ -515,7 +540,7 @@ describe('playwrightOptions', () => {
   });
 
   it('fails loudly on the legacy engineOptions key in any section', () => {
-    for (const section of ['shared', 'visreg', 'perf', 'accessibility', 'audit']) {
+    for (const section of ['shared', 'visreg', 'perf', 'audit']) {
       const base = baseConfig() as Record<string, unknown>;
       // Merge into the section rather than replacing it, so `shared` keeps its
       // required fields and the stale key is the only thing wrong.
@@ -526,15 +551,13 @@ describe('playwrightOptions', () => {
     }
   });
 
-  // Only visreg/perf have a category override; on accessibility/audit the key
+  // Only visreg/perf have a category override; on audit the key
   // is the natural wrong guess after the engineOptions rename, and would
   // otherwise be stripped and silently ignored.
-  it('fails loudly on playwrightOptions in sections with no category override', () => {
-    for (const section of ['accessibility', 'audit']) {
-      expect(() => buildAbTestsConfig(baseConfig({
-        [section]: { playwrightOptions: { headless: false } },
-      }))).toThrow(new RegExp(`${section}: Unrecognized key.*playwrightOptions`));
-    }
+  it('fails loudly on playwrightOptions in audit, which has no category override', () => {
+    expect(() => buildAbTestsConfig(baseConfig({
+      audit: { playwrightOptions: { headless: false } },
+    }))).toThrow(/audit: Unrecognized key.*playwrightOptions/);
   });
 });
 function repair(overrides: Record<string, unknown> = {}) {

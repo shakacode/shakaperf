@@ -5,6 +5,7 @@
  * License in LICENSE.md.
  */
 
+import { visregResult } from '../../compare/__tests__/fixtures/visreg-result';
 import { stageIds } from '../../stage/stage-ids';
 import { executionFixture } from './fixtures/execution';
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT, TABLET_VIEWPORT } from 'shaka-shared';
@@ -137,7 +138,7 @@ const ALL_PIPELINE_STAGE_CATEGORIES: readonly [StageName, StageCategory][] = [
   [stageIds.perfWarmup, 'perf'],
   [stageIds.perf, 'perf'],
   [stageIds.perfLowNoise, 'perf'],
-  // compare + audit
+  // audit
   [stageIds.accessibility, 'accessibility'],
   // audit (the last two consume prior artifacts rather than navigating)
   [stageIds.audit, 'audit'],
@@ -549,12 +550,12 @@ describe('runPipeline', () => {
     const config = buildAbTestsConfig({ shared: { controlURL: 'http://control.test', experimentURL: 'http://experiment.test', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] }, timeoutMs: 1_000, retries: 0, retryDelay: 0 } });
     const selected = createComparePipeline(comparePipelineConfigFromAbTests(config));
     selected.stages[0]!.run = async () => {
-      return { measurement: [{ selector: 'document', controlImage: '', experimentImage: '', diffImage: 'diff.png',
+      return { measurement: visregResult([{ selector: 'document', controlImage: '', experimentImage: '', diffImage: 'diff.png',
         misMatchPercentage: 1, diffPixels: 1, threshold: 0, diffBbox: null, savedByRetries: false,
-        visualComparisonCount: attempts, visualComparisonLimit: 3 }], metadata: {} };
+        visualComparisonCount: attempts, visualComparisonLimit: 3 }]), metadata: {} };
     };
     const test: AbTestDefinition = { ...frozenTest, config: { visreg: { viewports: ['desktop'], compareRetries: 2 } } };
-    const result = await runWithFrozenTest({ tests: [test], categories: 'visreg', skipReport: true }, selected);
+    const result = await runWithFrozenTest({ tests: [test], stages: 'visreg', skipReport: true }, selected);
     expect(result.testResults[0]!.chips).toEqual([expect.objectContaining({
       tag: 'visual change', text: 'visual change: 1 diff',
       tooltip: attempts === undefined ? 'Screenshots still differ.'
@@ -566,14 +567,14 @@ describe('runPipeline', () => {
     const config = buildAbTestsConfig({ shared: { controlURL: 'http://control.test', experimentURL: 'http://experiment.test', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] }, timeoutMs: 1_000, retries: 0, retryDelay: 0 } });
     const selected = createComparePipeline(comparePipelineConfigFromAbTests(config));
     selected.stages[0]!.run = async () => {
-      return { measurement: [0, 1].map((selector) => ({
+      return { measurement: visregResult([0, 1].map((selector) => ({
         selector: String(selector), controlImage: '', experimentImage: '', diffImage: null,
         misMatchPercentage: 0, diffPixels: 0, threshold: 0, diffBbox: null, savedByRetries: true,
         visualComparisonCount: retries + 1,
-      })), metadata: {} };
+      }))), metadata: {} };
     };
     const test: AbTestDefinition = { ...frozenTest, config: { visreg: { viewports: ['desktop'] } } };
-    const result = await runWithFrozenTest({ tests: [test], categories: 'visreg', skipReport: true }, selected);
+    const result = await runWithFrozenTest({ tests: [test], stages: 'visreg', skipReport: true }, selected);
     expect(result.testResults[0]!.chips).toEqual([expect.objectContaining({
       tag: 'visreg unstable', text: `visreg unstable (matched after ${retries + 1} comparisons)`,
     })]);

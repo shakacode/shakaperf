@@ -9,3 +9,4 @@ export { PerformanceViewportSection } from './PerformanceViewportSection';
 export { ReportHeading } from './ReportHeading';
 export { ReportSection, useReportSection } from './ReportSection';
 export { ReportSectionVisibilityProvider } from './ReportSectionVisibilityProvider';
+export { ProblemSection, VisibleProblemsProvider } from './VisibleProblems';

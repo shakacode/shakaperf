@@ -55,7 +55,8 @@ and `bad-ref` defaults to the configured experiment checkout's `HEAD`. If only
 `good-ref` is supplied, only `bad-ref` uses its default. The control checkout
 must remain at the resolved good SHA for the whole run.
 
-Explicit refs and optional category narrowing work the same way as `compare`:
+Explicit refs and optional category narrowing work the same way as `compare`
+(`visreg` covers both visual and accessibility regressions):
 
 ```bash
 yarn shaka-perf bisect <good-ref> <bad-ref> --categories visreg,perf
@@ -81,7 +82,7 @@ To iterate without repeating the initial bad-ref comparison, reuse the current
 
 ```bash
 yarn shaka-perf bisect <good-ref> <bad-ref> \
-  --categories accessibility \
+  --categories visreg \
   --reuse-current-results
 ```
 
@@ -114,7 +115,7 @@ To preview discovery and the next action without starting the search, add
 
 ```bash
 yarn shaka-perf bisect <good-ref> <bad-ref> \
-  --categories accessibility \
+  --categories visreg \
   --reuse-current-results \
   --dry-run
 ```

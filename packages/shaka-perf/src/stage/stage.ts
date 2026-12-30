@@ -48,6 +48,8 @@ export interface StageRuntime {
    * it lives on as a CDP endpoint rather than a window.
    */
   readonly keepBrowserOpen?: boolean;
+  /** Visreg skips a selector missing on either page instead of failing. Bisect sets it when it needs only the accessibility scan. */
+  readonly skipMissingSelectors?: boolean;
   /** Debug port per kept browser, chosen by the CLI so it can publish the endpoints. */
   readonly cdpPorts?: CdpPorts;
   /**

@@ -64,7 +64,6 @@ export interface AccessibilityRawArtifact {
 export interface AccessibilityResult {
   scans: AccessibilityScan[];
   totalViolations: number;
-  failOnViolation: boolean;
   effectiveConfig: {
     tags: string[];
     disableRules: string[];
