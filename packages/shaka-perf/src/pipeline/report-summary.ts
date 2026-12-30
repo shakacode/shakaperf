@@ -25,6 +25,8 @@ export function printReportSummary(result: PipelineRunResult): void {
     console.log(
       chalk.bold.magenta('Full report (for you): ') + chalk.underline(result.fullReportPath),
     );
+  } else if (result.jsonReportPath) {
+    console.log(chalk.bold.cyan('\nReport data: ') + chalk.underline(result.jsonReportPath));
   } else {
     console.log(
       chalk.yellow('\n--skip-report set: engine artifacts written, top-level report skipped.'),

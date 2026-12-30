@@ -615,6 +615,7 @@ export function writeMachineReport(
   runtime: StageRuntime,
   chipsByTest: ReadonlyMap<AbTestDefinition, readonly ChipDescriptor[]>,
   config: AbTestsConfig,
+  reportHtml: string | null,
 ): void {
   const stagesByName = new Map<StageName, Stage>(
     pipeline.stages.map((stage) => [stage.name, stage]),
@@ -642,7 +643,7 @@ export function writeMachineReport(
       cwd: meta.cwd,
       controlUrl: meta.controlUrl,
       experimentUrl: meta.experimentUrl,
-      reportHtml: 'self-contained-performance-report.html',
+      reportHtml,
       reportOnly: meta.reportOnly,
       errors: meta.errors,
     },

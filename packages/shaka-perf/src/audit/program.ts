@@ -65,6 +65,7 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
     .option('--results-dir <path>', RESULTS_DIR_OPTION_DESCRIPTION)
     .option('--report-only', 'Re-render the HTML report from existing audit-results/ stage outcomes without re-running engines. Complements --skip-report for sharded CI assembly.', false)
     .option('--skip-report', 'Run the audit engine but do not produce the top-level report.html / report.json. Intended for CI shards; engine errors are persisted so a later --report-only run can include them.', false)
+    .option('--skip-html-report', 'Write report.json but not the HTML reports. For CI: the exit code and --retry-failed work as usual, and a later --report-only run can still build the HTML.', false)
     .option('--debug-show-all-frames', 'Diagnostics: also render the FULL, non-deduped screencast timeline alongside the normal (deduped) one. Every synced frame is shown, each annotated with the pixel diff vs the previous frame (the signal the dedupe uses to decide what to drop). Off by default — produces a much heavier report.', false)
     .option('--headed', 'Launch the measurement browser headed (visible window) instead of headless. Off by default.', false)
     .option('--retry-failed', RETRY_FAILED_OPTION_DESCRIPTION, false)
@@ -126,6 +127,7 @@ export function createAuditCommand(options: CreateAuditCommandOptions = {}): Com
           restartFromStage,
           reportOnly: opts.reportOnly === true,
           skipReport: opts.skipReport === true,
+          skipHtmlReport: opts.skipHtmlReport === true,
           debugShowAllFrames: opts.debugShowAllFrames === true,
           headed: opts.headed === true,
           burn: parseBurnOption(opts.burn),

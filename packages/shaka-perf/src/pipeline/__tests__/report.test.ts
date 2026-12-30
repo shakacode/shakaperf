@@ -378,6 +378,7 @@ describe('writeMachineReport', () => {
       buildAbTestsConfig({
         shared: { controlURL: 'http://localhost:3030', experimentURL: 'http://localhost:3031', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] } },
       }),
+      null,
     );
 
     const payload = JSON.parse(fs.readFileSync(reportPath, 'utf8')) as {
