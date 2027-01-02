@@ -25,12 +25,12 @@ describe('splitConfigOverrides', () => {
   it('takes what follows -- off the command and reads values as JSON, or else as text', () => {
     expect(splitConfigOverrides(cli(
       'bisect', 'main', '--categories', 'visreg', '--',
-      'visreg.maxNumDiffPixels=0', 'visreg.viewports=["phone"]', 'shared.controlURL=http://a.test/?x=1',
+      'visreg.maxNumDiffPixels=0', 'shared.viewports=["phone"]', 'shared.controlURL=http://a.test/?x=1',
     ))).toEqual({
       argv: cli('bisect', 'main', '--categories', 'visreg'),
       overrides: [
         { path: ['visreg', 'maxNumDiffPixels'], value: 0 },
-        { path: ['visreg', 'viewports'], value: ['phone'] },
+        { path: ['shared', 'viewports'], value: ['phone'] },
         { path: ['shared', 'controlURL'], value: 'http://a.test/?x=1' },
       ],
     });
@@ -66,7 +66,7 @@ describe('applying overrides', () => {
   });
 
   it('refuses to reach inside a list', () => {
-    override('visreg.viewports.0="phone"');
-    expect(() => applyOverridesToFileConfig({ visreg: { viewports: ['desktop'] } })).toThrow('Set its whole value');
+    override('shared.viewports.0="phone"');
+    expect(() => applyOverridesToFileConfig({ shared: { viewports: ['desktop'] } })).toThrow('Set its whole value');
   });
 });

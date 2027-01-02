@@ -12,6 +12,58 @@ version being released and updates the "Current version" line at the bottom.
 
 ---
 
+## Unreleased
+
+### Only `perf` keeps its own `viewports`; other categories use `shared.viewports`
+
+`visreg.viewports` and `audit.viewports` have been removed from `abtests.config.ts`
+and per-test `abTest(..., { config })` overrides. `visreg`, `audit`, `accessibility`,
+and `code_coverage` now always run at `shared.viewports`. Only `perf` keeps a
+per-category `perf.viewports` override (which still falls back to `shared.viewports`
+when unset).
+
+Because every config section is `.strict()`, leaving `visreg.viewports` or
+`audit.viewports` in a config file, per-test `config`, or CLI `--` override fails
+loudly with `Unrecognized key(s) in object: 'viewports'`.
+
+**In `abtests.config.ts`:** move any non-`perf` viewport list to `shared.viewports`
+and drop `visreg.viewports` / `audit.viewports`. If you previously ran `visreg` on
+extra breakpoints while keeping `perf` narrower, list all breakpoints in
+`shared.viewports` and narrow `perf.viewports`:
+
+```diff
+  shared: {
++   viewports: ['desktop', 'tablet', 'phone'],
+  },
+  visreg: {
+-   viewports: ['desktop', 'tablet', 'phone'],
+    mismatchThreshold: 0.1,
+  },
+  perf: {
++   viewports: ['desktop', 'phone'],
+  },
+```
+
+**In `.abtest.ts` files:** replace `config.visreg.viewports` and
+`config.audit.viewports` with `config.shared.viewports` (keep `config.perf.viewports`
+only when `perf` needs a different list from `shared.viewports`, or when the file
+config pins `perf.viewports` and this test must override it):
+
+```diff
+  config: {
+-   visreg: { viewports: ['desktop'], mismatchThreshold: 0.01 },
+-   audit: { viewports: ['desktop'] },
++   shared: { viewports: ['desktop'] },
++   visreg: { mismatchThreshold: 0.01 },
+  },
+```
+
+**Viewport validation:** because `shared.viewports` is now always read by
+`visreg`/`audit`/`accessibility`/`code_coverage`, every label in `shared.viewports`
+must always exist in `shared.viewportDefinitions` (even if `perf.viewports` is set).
+When overriding `shared.viewportDefinitions` to drop `desktop` or `phone`, set
+`shared.viewports` alongside it.
+
 ## 0.7.22 — 2026-12-30
 
 ### Accessibility is part of `visreg` in `compare` and `bisect`

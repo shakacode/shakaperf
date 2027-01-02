@@ -129,9 +129,9 @@ test('audit filtered pages, render v2 client report, screenshot its states @audi
   // in report.json (selectViewportRows -> one page each). Pin that set, because
   // a phantom phone row is invisible in the technical report but shows up in
   // the CLIENT report as a "we couldn't measure this page" card. Products -
-  // Electronics Filter is audit-desktop-only and must NOT appear: its
-  // accessibility scan follows audit's viewports. The shared desktop + phone
-  // default used to put its phone row back (see viewportsForTestAcrossStages).
+  // Electronics Filter is desktop-only via config.shared.viewports so neither
+  // audit nor accessibility runs on phone. The shared desktop + phone default
+  // used to put its phone row back (see viewportsForTestAcrossStages).
   const phonePages = [...new Set(
     auditReport.tests
       .filter((t) => /phone|mobile/i.test(t.viewport?.label ?? ''))

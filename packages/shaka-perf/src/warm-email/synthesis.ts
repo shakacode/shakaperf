@@ -58,7 +58,7 @@ export interface PagePerf {
   startingPath: string;
   chips: string[];
   metrics: Record<string, PageMetric>;
-  /** The audit was not asked to measure this row, e.g. a phone outside `audit.viewports`. */
+  /** The audit was not asked to measure this row, e.g. a phone outside `shared.viewports`. */
   auditSkipped?: boolean;
   summary?: string;
   // The accessibility stage's measurement for this page, when the saved audit

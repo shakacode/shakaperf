@@ -1102,7 +1102,7 @@ async function executeStageForUnit(opts: ExecuteStageForUnitOptions): Promise<vo
   progress.queued -= 1;
   if (!selected) {
     const reason = !viewportApplies
-      ? `${unit.viewport.label} not in ${stage.category}.viewports`
+      ? `${unit.viewport.label} not in ${stage.category === 'perf' ? 'perf' : 'shared'}.viewports`
       : `${stage.name} does not apply to ${unit.viewport.label}`;
     if ((viewportApplies && testDeclaresStageCategory(unit.test, stage)) || !store.readOutcome(unit.test, unit.viewport.label, stage.name)) {
       persistStageOutcome(store, unit, logger, skippedOutcome(stage.name, reason, invocation, unit.viewport));
@@ -1258,7 +1258,7 @@ function persistStageOutcome(
 // only skipped entries without a persisted skip marker). A stage skipped by
 // `--categories` / `--skip-stages` is left out on purpose: its category must
 // contribute no viewports, or a default `audit` run — where `code_coverage`
-// is unselected but resolves to visreg's viewports — gains a row per
+// is unselected but resolves to `shared.viewports` — gains a row per
 // visreg-only breakpoint carrying nothing but that stage's skip marker.
 function reportedStagesFor(pipeline: Pipeline, stageSelection: StageSelection): Stage[] {
   const retained = new Set(

@@ -235,15 +235,15 @@ export interface VisregTools {
 // file for the visreg engine to pick up. Structurally the `visreg`
 // slice of the unified `abtests.config.ts` (from `shaka-perf/compare`)
 // plus the engine-plumbing fields the runner writes (`paths`, the async
-// limits). The bridge resolves `viewports` from label strings to the
+// limits). The bridge resolves `shared.viewports` from label strings to the
 // full definitions before writing, so the element type here is the
-// engine's `Viewport`, not the slice's labels. This is an internal
+// engine's `Viewport`, not the config's labels. This is an internal
 // plumbing type — not a user-authored config.
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { VisregConfig as _VisregConfigSlice } from '../../config';
 
-export type VisregEngineInputConfig = Omit<Partial<_VisregConfigSlice>, 'viewports'> & {
+export type VisregEngineInputConfig = Partial<_VisregConfigSlice> & {
   viewports?: Viewport[];
   paths?: VisregPaths;
   asyncCaptureLimit?: number;

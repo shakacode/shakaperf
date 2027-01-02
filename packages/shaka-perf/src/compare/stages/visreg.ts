@@ -72,7 +72,7 @@ export interface VisregResult {
 }
 
 export interface VisregStageConfig
-  extends Omit<VisregConfig, 'viewports' | 'screenshotQuality' | 'screenshotDownScale' | 'accessibility'> {
+  extends Omit<VisregConfig, 'screenshotQuality' | 'screenshotDownScale' | 'accessibility'> {
   readonly testPathPattern?: string | undefined;
 }
 

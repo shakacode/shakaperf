@@ -212,15 +212,28 @@ describe.each(['compare', 'audit'] as const)('%s --viewport', (command) => {
     await expect(run('--viewport', 'desktop')).rejects.toThrow('Valid labels: wide.');
   });
 
-  it('honors per-category viewport restrictions within a selected test', async () => {
+  if (command === 'compare') it('honors perf viewport restrictions separately from shared.viewports', async () => {
     tests = [{ ...definition('Split'), config: {
-      [stages[0]!]: { viewports: ['desktop'] },
-      [command === 'compare' ? 'perf' : 'visreg']: { viewports: ['phone'] },
+      shared: { viewports: ['desktop'] },
+      perf: { viewports: ['phone'] },
     } }];
     await run('--viewport', 'phone');
-    expect(measured).toEqual([`Split:phone:${stages[1]}`]);
-    expect(store().readOutcome(tests[0]!, 'phone', stages[0]!)?.kind).toBe('skipped');
+    expect(measured).toEqual([`Split:phone:${stageIds.perf}`]);
+    const skippedVisreg = store().readOutcome(tests[0]!, 'phone', stageIds.visreg);
+    expect(skippedVisreg?.kind).toBe('skipped');
+    if (skippedVisreg?.kind === 'skipped') {
+      expect(skippedVisreg.reason).toBe('phone not in shared.viewports');
+    }
     expect(fs.existsSync(store().unitDirForViewport(tests[0]!, 'desktop'))).toBe(false);
+
+    measured.length = 0;
+    await run('--viewport', 'desktop');
+    expect(measured).toEqual([`Split:desktop:${stageIds.visreg}`]);
+    const skippedPerf = store().readOutcome(tests[0]!, 'desktop', stageIds.perf);
+    expect(skippedPerf?.kind).toBe('skipped');
+    if (skippedPerf?.kind === 'skipped') {
+      expect(skippedPerf.reason).toBe('desktop not in perf.viewports');
+    }
   });
 
   it.each([{ args: [] }, { args: ['--report-only'] }])('rejects unknown labels with valid choices (%j)', async ({ args }) => {

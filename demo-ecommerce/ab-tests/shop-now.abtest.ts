@@ -11,9 +11,8 @@ import { waitUntilPageSettled } from 'shaka-perf/visreg/helpers';
 abTest('Click Shop Now on the homepage', {
   startingPath: '/',
   config: {
-    visreg: { viewports: ['phone'], maxNumDiffPixels: 5 },
-    perf: { viewports: ['phone'] },
-    audit: { viewports: ['phone'] },
+    shared: { viewports: ['phone'] },
+    visreg: { maxNumDiffPixels: 5 },
   },
 }, async ({ page, annotate }) => {
   annotate('Wait for hero section to load');

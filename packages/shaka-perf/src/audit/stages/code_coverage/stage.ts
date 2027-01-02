@@ -54,8 +54,8 @@ export interface CodeCoverageResult {
  * There is no config switch — the CATEGORY is
  * the switch (`shaka-perf audit --categories code_coverage`), and it is not in
  * the default category set because it re-runs every test body in a second
- * browser. That browser is set up from the `visreg` section — its launch
- * options, its viewports, and the test's own `visregSelectors` — so what it
+ * browser. That browser uses `visreg` launch options, `shared.viewports`,
+ * and the test's own `visregSelectors` — so what it
  * measures is exactly the rendering visreg screenshots. It deliberately does NOT ride the Lighthouse
  * gather: draining a whole coverage object and walking the DOM inside a
  * measured window would tax the numbers the audit exists to report, which is

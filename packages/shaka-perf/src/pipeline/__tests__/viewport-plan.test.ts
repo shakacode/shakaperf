@@ -32,12 +32,13 @@ function makeStage(name: string, category: Stage['category']): Stage {
 const okOutcome = (stage: string): Outcome => ({ ...executionFixture(), kind: 'ok', stage });
 const skippedOutcome = (stage: string): Outcome => ({ ...executionFixture(), kind: 'skipped', stage, reason: 'r' });
 
-// Default config: shared viewports desktop/tablet/phone; visreg at all three,
-// accessibility at desktop/phone.
+// Default config: shared.viewports defaults to desktop + phone (with tablet
+// also defined in shared.viewportDefinitions).
 const config = buildAbTestsConfig({
   shared: { controlURL: 'http://localhost:3030', experimentURL: 'http://localhost:3031', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] } },
 });
 const visregStage = makeStage(stageIds.visreg, 'visreg');
+const perfStage = makeStage(stageIds.perf, 'perf');
 const a11yStage = makeStage(stageIds.accessibility, 'accessibility');
 
 describe('persistedOutcomeInScope', () => {
@@ -47,9 +48,9 @@ describe('persistedOutcomeInScope', () => {
   });
 
   it('drops a stale outcome at a viewport the per-test override no longer runs at', () => {
-    // The user's repro: config.visreg.viewports narrowed per-test, but a
-    // previous run left visreg.json in the desktop/phone unit dirs.
-    const test = makeTest({ config: { visreg: { viewports: ['tablet'] } } });
+    // Repro: config.shared.viewports narrowed per-test, while a previous run
+    // left visreg.json in the desktop/phone unit dirs.
+    const test = makeTest({ config: { shared: { viewports: ['tablet'] } } });
     expect(persistedOutcomeInScope(test, config, visregStage, okOutcome(stageIds.visreg), 'desktop')).toBe(false);
     expect(persistedOutcomeInScope(test, config, visregStage, okOutcome(stageIds.visreg), 'tablet')).toBe(true);
   });
@@ -62,7 +63,7 @@ describe('persistedOutcomeInScope', () => {
   it('always keeps skip markers', () => {
     const test = makeTest({
       testTypes: ['visreg'],
-      config: { visreg: { viewports: ['tablet'] } },
+      config: { shared: { viewports: ['tablet'] } },
     });
     expect(persistedOutcomeInScope(test, config, visregStage, skippedOutcome(stageIds.visreg), 'desktop')).toBe(true);
     expect(persistedOutcomeInScope(test, config, a11yStage, skippedOutcome(stageIds.accessibility), 'desktop')).toBe(true);
@@ -80,25 +81,25 @@ describe('viewportsForTestAcrossStages', () => {
     viewportsForTestAcrossStages(test, stages, config).map((viewport) => viewport.label);
 
   it('unions the viewports of every category the test runs', () => {
-    const test = makeTest({ config: { visreg: { viewports: ['tablet'] } } });
-    expect(labels(test, [visregStage, auditStage]).sort()).toEqual(['desktop', 'phone', 'tablet']);
+    const test = makeTest({ config: { perf: { viewports: ['tablet'] } } });
+    expect(labels(test, [visregStage, perfStage]).sort()).toEqual(['desktop', 'phone', 'tablet']);
   });
 
   it('ignores viewports of a category the test opted out of via testTypes', () => {
-    // Visreg is opted out, so its phone viewport must not add a row.
+    // Perf is opted out, so its phone viewport must not add a row.
     const test = makeTest({
-      testTypes: ['perf', 'audit'],
-      config: { visreg: { viewports: ['phone'] }, audit: { viewports: ['desktop'] } },
+      testTypes: ['visreg', 'audit'],
+      config: { shared: { viewports: ['desktop'] }, perf: { viewports: ['phone'] } },
     });
-    expect(labels(test, [auditStage, visregStage])).toEqual(['desktop']);
+    expect(labels(test, [auditStage, perfStage])).toEqual(['desktop']);
   });
 
-  it('scans accessibility at the viewports of visreg, also where the audit does not run', () => {
+  it('scans accessibility at shared.viewports even when perf overrides viewports', () => {
     const test = makeTest({
-      testTypes: ['visreg', 'audit', 'accessibility'],
-      config: { visreg: { viewports: ['phone'] }, audit: { viewports: ['desktop'] } },
+      testTypes: ['visreg', 'audit', 'accessibility', 'perf'],
+      config: { shared: { viewports: ['phone'] }, perf: { viewports: ['desktop'] } },
     });
     expect(labels(test, [a11yStage])).toEqual(['phone']);
-    expect(labels(test, [auditStage, a11yStage]).sort()).toEqual(['desktop', 'phone']);
+    expect(labels(test, [perfStage, a11yStage]).sort()).toEqual(['desktop', 'phone']);
   });
 });

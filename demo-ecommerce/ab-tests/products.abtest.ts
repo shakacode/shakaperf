@@ -26,10 +26,7 @@ abTest('Products - Electronics Filter', {
   startingPath: '/products',
   testTypes: ['visreg'],
   config: {
-    // Desktop-only in every pipeline: per-test viewports are per-category, so
-    // `visreg` alone would leave audit running this test at desktop + phone.
-    visreg: { viewports: ['desktop'] },
-    audit: { viewports: ['desktop'] },
+    shared: { viewports: ['desktop'] },
   },
 }, async ({ page, annotate }) => {
   annotate('Wait for products page to load');

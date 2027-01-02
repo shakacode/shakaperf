@@ -15,9 +15,10 @@ import type { Stage } from '../stage/stage';
 /**
  * The viewports a test runs at for one stage category: apply the test's `config`
  * override, then resolve that category's viewport labels into `Viewport`
- * definitions. Both the `shared.viewports` fallback and the label resolution
- * stay downstream of the merge — that ordering is what lets a per-test
- * `config.shared.viewports` reach a category the file config left unset.
+ * definitions. Both the `shared.viewports` fallback for `perf` and the label
+ * resolution stay downstream of the merge — that ordering is what lets a
+ * per-test `config.shared.viewports` reach `perf` when the file config left
+ * `perf.viewports` unset.
  */
 export function resolveViewportsForTest(
   test: AbTestDefinition,
@@ -46,7 +47,8 @@ export function resolveViewportsForTest(
  * client report rendered it as a "we couldn't measure this page" card.
  *
  * A category the test DOES declare still contributes all its viewports, so a
- * test that narrows visreg to desktop keeps its phone row when perf ran there.
+ * test that narrows `shared.viewports` to desktop keeps its phone row when
+ * `perf.viewports` ran there.
  */
 export function viewportsForTestAcrossStages(
   test: AbTestDefinition,

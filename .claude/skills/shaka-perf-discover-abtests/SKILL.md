@@ -113,7 +113,7 @@ Check for spinners, skeleton screens, loading indicators. Use `javascript_tool` 
 - If an element has near-zero textContent but children have content, it's a **wrapper** — go one level deeper
 - Aim for sections covering 70%+ of page height — use as many sections as needed
 - For sidebar elements (position:absolute/sticky, widthRatio < 0.5), plan desktop-only tests
-- For elements hidden on some viewports, add a `config: { visreg: { viewports: [...] } }` override
+- For elements hidden on some viewports, add a `config: { shared: { viewports: [...] } }` override
 
 **A5–A7 are not optional.** Interaction tests (clicking buttons, filling forms, opening modals) are just as important as section snapshots — they catch regressions in dynamic behavior that static screenshots miss. A page with 5 section snapshots and 0 interaction tests has a coverage gap.
 
@@ -163,7 +163,7 @@ After completing desktop probing (A1-A7), resize the browser to mobile width and
    el ? { display: getComputedStyle(el).display, height: el.getBoundingClientRect().height } : 'NOT FOUND'
    ```
 5. Compare desktop vs mobile sections:
-   - **Desktop selector hidden/absent on mobile** → restrict that test via `config: { visreg: { viewports: ['tablet', 'desktop'] } }` or `['desktop']`. Check if there's a mobile-specific replacement (e.g., `.mobile-nav` replaces `.nav-tabs`). If a replacement exists, plan a mobile-only test for it.
+   - **Desktop selector hidden/absent on mobile** → restrict that test via `config: { shared: { viewports: ['tablet', 'desktop'] } }` or `['desktop']`. Check if there's a mobile-specific replacement (e.g., `.mobile-nav` replaces `.nav-tabs`). If a replacement exists, plan a mobile-only test for it.
    - **New element on mobile not seen on desktop** → plan a mobile-only test for it
    - **Same selector, different dimensions** → note for threshold adjustment
 6. Check interactive elements at mobile width — buttons/menus that appear only on mobile (hamburger menu, mobile filters, etc.)
@@ -205,7 +205,7 @@ abTest('Homepage Hero', { startingPath: '/' }, async () => {});
 // - confirmed in A6: clicking button.contact-cta opens modal .contact-modal
 // - inside modal (A7): form with name, email, message fields
 // - .contact-cta is display:none on mobile viewport (A8)
-// - needs config: { visreg: { viewports: ['desktop'] } }
+// - needs config: { shared: { viewports: ['desktop'] } }
 abTest('Homepage Contact Modal', { startingPath: '/' }, async () => {});
 
 // TODO: Fill contact form inside modal
@@ -220,7 +220,7 @@ Before moving to Step C, verify every category below has at least one TODO stub 
 2. **Click interactions** — every button/tab confirmed working in A6 gets a test
 3. **Modals/drawers** — every modal opened in A6-A7 gets a "click to open" snapshot test
 4. **Form fills** — every form on the page (inline or inside modals) gets a test that fills ALL its inputs and captures the populated state. This means: text fields get filled, dates get selected, number fields get incremented, dropdowns get opened and a value selected, checkboxes get checked. If a form has a submit button, there should also be a test that fills the form and then clicks submit. A booking form without a "fill dates and guests" test is a coverage gap.
-5. **Viewport-specific from A8** — any desktop-only selectors must have a `config: { visreg: { viewports: [...] } }` override restricting them away from mobile. Any mobile-only elements found in A8 get a mobile-only test. If A8 found no mobile-specific elements, write "A8: no mobile-specific elements found" as a comment in the file.
+5. **Viewport-specific from A8** — any desktop-only selectors must have a `config: { shared: { viewports: [...] } }` override restricting them away from mobile. Any mobile-only elements found in A8 get a mobile-only test. If A8 found no mobile-specific elements, write "A8: no mobile-specific elements found" as a comment in the file.
 
 ### Threshold guidance
 
@@ -271,7 +271,7 @@ shaka-perf discover-abtests parse-report
 
 This prints status, diff%, whitespace%, and engine errors per test. Act on these flags:
 - `HIGH-WHITE` (whitePixelPercent > 90%) → selector likely captures empty space. Re-evaluate: try a child element, a sibling, or a different section entirely. **Always read the screenshot** to confirm — a 30px property-specs strip can be 94% white yet "pass" since both servers captured the same tiny fragment.
-- `ENGINE-ERR` → check the pair's `error`. Common: `clip.width = 0` means element has no width at this viewport — add a `config: { visreg: { viewports: [...] } }` override to exclude that breakpoint.
+- `ENGINE-ERR` → check the pair's `error`. Common: `clip.width = 0` means element has no width at this viewport — add a `config: { shared: { viewports: [...] } }` override to exclude that breakpoint.
 - `BOT70W = true` → content concentrated at top of element; bottom is empty. Consider a tighter selector.
 
 A test that passes (0 diff) can still be broken if both control and experiment captured blank/useless content. The `whitePixelPercent` field catches this — high whitespace on a passing test means the selector is wrong.
@@ -334,7 +334,7 @@ A test only counts as PASS when **all** of the following are met:
 | Carousel moving                                | CSS override from probing                                                     |
 | Selector timeout                               | Inspect DOM in Chrome, use more reliable selector                             |
 | High diff on dynamic content                   | Hide/remove the element in the test body (`page.locator(sel).evaluateAll(...)`) or wait for settle — do not raise threshold |
-| Selector not found on some viewports           | Element is `display:none` at that breakpoint — split into viewport-scoped tests via `config.visreg.viewports` (see patterns.md) |
+| Selector not found on some viewports           | Element is `display:none` at that breakpoint — split into viewport-scoped tests via `config.shared.viewports` (see patterns.md) |
 | High whitespace (whitePixelPercent > 90%)       | Wrong selector — try child, parent, or different section. Read screenshot to verify. |
 | `Cannot type text into input[type=number]`     | Use numeric-only strings: `'5551234567'` not `'555-123-4567'`                 |
 | `button:has-text("X")` matches multiple        | Use `page.getByLabel()`, `page.getByRole()`, or more specific CSS selector    |

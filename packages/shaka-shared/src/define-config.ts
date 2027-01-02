@@ -71,8 +71,8 @@ export interface SharedConfigInput {
    */
   viewportDefinitions?: [Viewport, ...Viewport[]];
   /**
-   * Labels (from `viewportDefinitions`) that every category runs at unless it
-   * sets its own `viewports`. Defaults to desktop + phone.
+   * Labels (from `viewportDefinitions`) that every category runs at. Only
+   * `perf` may override it via `perf.viewports`. Defaults to desktop + phone.
    */
   viewports?: [string, ...string[]];
   parallelism: number;
@@ -109,7 +109,6 @@ export interface AccessibilitySettingsInput {
 export type AccessibilityConfigInput = 'enabled' | 'disabled' | AccessibilitySettingsInput;
 
 export interface VisregConfigInput {
-  viewports?: [string, ...string[]];
   mismatchThreshold?: number;
   maxNumDiffPixels?: number;
   comparePixelmatchThreshold?: number;
@@ -132,6 +131,7 @@ export interface PerfConfigInput {
   pValueThreshold?: number;
   regressionThresholdStat?: 'estimator' | 'ci-lower' | 'ci-upper';
   samplingMode?: 'sequential' | 'simultaneous';
+  /** Overrides `shared.viewports` for `perf` alone. */
   viewports?: [string, ...string[]];
   // Raw Lighthouse flags. Set `maxWaitForLoad` (ms) here to cap LH's page-load
   // wait before measuring; the engine layers in `formFactor` / `screenEmulation`.
@@ -148,8 +148,7 @@ export interface PerfConfigInput {
 }
 
 export interface AuditConfigInput {
-  viewports?: [string, ...string[]];
-  /** The accessibility scan in `audit`, at `visreg.viewports`. `visreg.accessibility` is separate. */
+  /** The accessibility scan in `audit`, at `shared.viewports`. `visreg.accessibility` is separate. */
   accessibility?: AccessibilityConfigInput;
   // Raw Lighthouse flags (see `PerfConfigInput.lighthouseConfig`).
   lighthouseConfig?: Record<string, unknown>;
