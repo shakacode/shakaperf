@@ -10,7 +10,6 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import type { ReportData } from './types';
 import { parseReportData } from './report-data';
-import { ReportModeProvider } from '../../src/report-ui';
 import './styles.css';
 import { REPORT_TOOLTIP_CSS } from '../../src/report-ui/tooltips';
 
@@ -27,9 +26,7 @@ if (root) {
     <StrictMode>
       <style>{REPORT_TOOLTIP_CSS}</style>
       {data ? (
-        <ReportModeProvider mode={data.meta.reportMode ?? 'full'}>
-          <App data={data} />
-        </ReportModeProvider>
+        <App data={data} />
       ) : (
         <div className="empty">no report data</div>
       )}

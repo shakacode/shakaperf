@@ -201,6 +201,11 @@ Dictionary keys mirror measurement fields: `true` strips a field, `false`
 keeps it, and a nested dictionary applies the same rules inside an object or
 each object in an array. Fields absent from the dictionary are kept.
 
+`selfContainedReportStrip` is the **only** control over what self-contained
+reports render. Stripped keys must be optional on the stage's measurement
+interface, and report components render them via plain field-presence checks
+(stripped ⇒ absent ⇒ not rendered) with no render-mode gate to keep in sync.
+
 The full report inlines no artifacts. The self-contained report first applies
 the stage's strip dictionary, then centrally discovers, compresses, and
 base64-encodes every artifact path that remains. Stages never select encoding
@@ -267,9 +272,11 @@ When auditing a change that touches variant behaviour:
 8. Is large non-rendered structured data stored as a JSON artifact reference
    rather than embedded directly in the measurement?
 9. Does each stage expose only a recursive `selfContainedReportStrip`
-   dictionary (`true` strips, `false` keeps), while centralized report code
-   inlines none in the full report and all remaining artifacts in the
-   self-contained report?
+   dictionary (`true` strips, `false` keeps) as the sole control over
+   self-contained rendering (optional stripped fields on measurement types and
+   plain presence checks in report components, with no render-mode gate), while
+   centralized report code inlines none in the full report and all remaining
+   artifacts in the self-contained report?
 
 ## Reference implementation
 

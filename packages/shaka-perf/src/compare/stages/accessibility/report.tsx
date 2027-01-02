@@ -12,7 +12,6 @@ import {
   StageNote,
 } from '../../../report-ui/artifacts';
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { FullReportOnly } from '../../../report-ui';
 import type { StageRenderEntry } from '../../../stage/stage';
 import { ReportHeading, ReportSection } from '../../../report-ui/sections';
 import {
@@ -549,15 +548,12 @@ function AccessibilityCompareViewport({
             {result.summary.blocked > 0 ? (
               <StatusPill color="#92400e" count={result.summary.blocked} label="bot blocked" />
             ) : null}
-            <FullReportOnly>
-              <RawLinks result={result} />
-            </FullReportOnly>
+            <RawLinks result={result} />
           </div>
           {result.findings.length > 0 ? (
             <DetailedArtifactDialog
               image
               className="a11y-compare-card__inspect"
-              href={result.comparisonArtifactHref ?? '#'}
               label={`${viewportLabel} accessibility comparison`}
               executionDetails={{
                 ...entry.executionDetails,
@@ -695,9 +691,7 @@ function CompareFindingsDialog({
           )}
         </div>
       </div>
-      <FullReportOnly>
-        <RawLinks result={result} />
-      </FullReportOnly>
+      <RawLinks result={result} />
     </div>
   );
 }
@@ -1002,11 +996,9 @@ function CompareScreenshotPanel({
       ) : (
         <StageNote body={sideCleanText(result, side)} />
       )}
-      <FullReportOnly>
-        {sideRawArtifactHref(result, side) ? (
-          <a href={sideRawArtifactHref(result, side)} target="_blank" rel="noreferrer">raw JSON</a>
-        ) : null}
-      </FullReportOnly>
+      {sideRawArtifactHref(result, side) ? (
+        <a href={sideRawArtifactHref(result, side)} target="_blank" rel="noreferrer">raw JSON</a>
+      ) : null}
     </div>
   );
 }

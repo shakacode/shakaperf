@@ -18,7 +18,6 @@ import {
   ReportHeading,
   useReportSection,
 } from '../../../report-ui/sections';
-import { FullReportOnly } from '../../../report-ui';
 import { FramePlayer } from './frame-player';
 
 const GROUPS: PerfMetricGroup[] = ['vitals', 'diagnostics'];
@@ -195,31 +194,29 @@ function ArtifactLinks({ entry }: { entry: StageRenderEntry<PerfArtifact> }) {
   ].filter((link): link is string[] => link !== null);
   if (links.length === 0 && !perf.framesHref) return null;
   return (
-    <FullReportOnly>
-      <div className="artifact-links">
-        {perf.framesHref ? (
-          <DetailedArtifactDialog
-            href={perf.framesHref}
-            label="play frames"
-            title={`${entry.executionDetails.viewport.label} frames side by side`}
-            dialogVariant="wide"
-            executionDetails={entry.executionDetails}
-            body={<FramePlayer href={perf.framesHref} />}
-          />
-        ) : null}
-        {links.map(([label, href]) => (
-          <DetailedArtifactDialog
-            executionDetails={entry.executionDetails}
-            key={`${label}-${href}`}
-            href={href}
-            label={label}
-            title={`${entry.executionDetails.viewport.label} ${label}`}
-          >
-            {label}
-          </DetailedArtifactDialog>
-        ))}
-      </div>
-    </FullReportOnly>
+    <div className="artifact-links">
+      {perf.framesHref ? (
+        <DetailedArtifactDialog
+          href={perf.framesHref}
+          label="play frames"
+          title={`${entry.executionDetails.viewport.label} frames side by side`}
+          dialogVariant="wide"
+          executionDetails={entry.executionDetails}
+          body={<FramePlayer href={perf.framesHref} />}
+        />
+      ) : null}
+      {links.map(([label, href]) => (
+        <DetailedArtifactDialog
+          executionDetails={entry.executionDetails}
+          key={`${label}-${href}`}
+          href={href}
+          label={label}
+          title={`${entry.executionDetails.viewport.label} ${label}`}
+        >
+          {label}
+        </DetailedArtifactDialog>
+      ))}
+    </div>
   );
 }
 

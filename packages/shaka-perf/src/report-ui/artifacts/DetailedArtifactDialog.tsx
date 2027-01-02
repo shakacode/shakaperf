@@ -14,12 +14,15 @@ import { PreviewButton } from './PreviewButton';
 
 type DialogProps = ComponentProps<typeof Dialog>;
 
+type DetailedArtifactDialogContent =
+  | { body: Exclude<ReactNode, undefined | null>; href?: string }
+  | { body?: undefined; href: string };
+
 type DetailedArtifactDialogProps = Pick<DialogProps, 'title' | 'image'> &
-  ComponentProps<typeof ArtifactDialogMetadata> & {
-    href: string;
+  ComponentProps<typeof ArtifactDialogMetadata> &
+  DetailedArtifactDialogContent & {
     label: string;
     children?: ReactNode;
-    body?: ReactNode;
     className?: string;
     variant?: 'preview';
     dialogVariant?: DialogProps['variant'];
