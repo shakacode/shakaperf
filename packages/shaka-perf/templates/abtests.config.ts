@@ -68,14 +68,16 @@ export default defineConfig({
   shared: {
     controlURL: `http://localhost:${CONTROL_PORT}`,
     experimentURL: `http://localhost:${EXPERIMENT_PORT}`,
-    // The viewport REGISTRY: every label used below (and in any test's
-    // `config.<category>.viewports`) must resolve to an entry here. Defining a
-    // viewport does not run it — `viewports` decides that. Every engine sends
-    // Chrome's user agent for the device named by the label (phone / tablet /
-    // desktop); set `userAgent` on a viewport to send an exact string instead.
+    // The viewport REGISTRY: every label used below (and in `perf.viewports`
+    // or any test's `config.shared.viewports` / `config.perf.viewports`) must
+    // resolve to an entry here. Defining a viewport does not run it —
+    // `viewports` decides that. Every engine sends Chrome's user agent for the
+    // device named by the label (phone / tablet / desktop); set `userAgent` on
+    // a viewport to send an exact string instead.
     viewportDefinitions: [DESKTOP_VIEWPORT, TABLET_VIEWPORT, PHONE_VIEWPORT],
-    // The breakpoints EVERY category runs at unless it sets its own
-    // `viewports` below. One place to widen or narrow a whole run.
+    // The breakpoints every category runs at (`visreg`, `audit`,
+    // `accessibility`, `code_coverage`, and `perf` unless `perf.viewports`
+    // overrides it). One place to widen or narrow a whole run.
     viewports: ['desktop', 'phone'],
     parallelism: PARALLELISM,
     // Runs before EVERY test's navigation, on every engine. A test can
@@ -118,9 +120,6 @@ export default defineConfig({
   },
 
   visreg: {
-    // Overrides shared.viewports for visreg alone — screenshots are cheap
-    // enough to be worth the extra breakpoint. Drop this line to inherit.
-    viewports: ['desktop', 'tablet', 'phone'],
     mismatchThreshold: 0.1,
     maxNumDiffPixels: 50,
     comparePixelmatchThreshold: 0.1,

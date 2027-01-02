@@ -13,7 +13,7 @@ A visreg test exists to **fail loudly** when the UI changes. Control flow that h
 3. **No `if` — assert the expectation instead.** Don't branch on page state (`if (await locator.isVisible())`, `if (await locator.count())`, `if (el) …`). A branch means the test quietly takes the "do nothing" path *exactly when* the thing you're testing has regressed. State what you expect and let Playwright's auto-waiting throw when it's wrong — these are your assertions (an `if` whose only body is a `throw` is an assertion too, not a branch):
    - `await page.waitForSelector(sel, { state: 'visible' })` — the element must appear.
    - `await page.waitForURL('**/path')` — navigation must happen.
-   - Need different behaviour per viewport? Don't branch on `viewport.label` — write a separate `abTest` scoped to that viewport via `config: { visreg: { viewports: [...] } }` (see "Viewport-conditional selectors" in `patterns.md`). Each test stays linear.
+   - Need different behaviour per viewport? Don't branch on `viewport.label` — write a separate `abTest` scoped to that viewport via `config: { shared: { viewports: [...] } }` (see "Viewport-conditional selectors" in `patterns.md`). Each test stays linear.
 
 4. **Wait for conditions, not the clock.** Use `waitUntilPageSettled(page)` and `waitForSelector(sel, { state })` to wait. `page.waitForTimeout(ms)` is a guess — flaky when short, slow when long. A short fixed delay (≤500ms) is acceptable *only* to let a confirmed animation/transition finish where there's no event to wait on, never to "hope" content loads.
 
@@ -74,16 +74,14 @@ abTest(
     testTypes: ['perf', 'visreg'],
     visregSelectors: ['viewport'],
     config: {
-      audit: { viewports: TALL },
-      perf: { viewports: TALL },
       shared: {
+        viewports: TALL,
         // Per-test beforeNavigate replaces the global hook, so compose both.
         beforeNavigate: async (ctx) => {
           await applyGlobalBeforeNavigate(ctx);
           await hideBeforeFirstPaint(ctx.context, MENU_CHROME);
         },
       },
-      visreg: { viewports: TALL },
     },
   },
   async ({ page }) => {
@@ -93,35 +91,35 @@ abTest(
 );
 ```
 
-## Keep perf and audit viewports a subset of the visreg ones
+## Keep `perf.viewports` a subset of `shared.viewports`
 
-Visreg is cheap, so it can cover more viewports than perf and audit. What those
-must never do is cover *different* ones. If `visreg` runs `desktop-tall` and
-`perf` runs `desktop`, perf measures a rendering no screenshot ever captured —
-it never sees the content below the fold that visreg is diffing, so a perf
-number has no visual evidence to explain it. The same goes for `audit`. Every
-perf and audit viewport must also be a visreg viewport.
+`visreg`, `audit`, `accessibility`, and `code_coverage` always share
+`shared.viewports`, and only `perf` may override it via `perf.viewports`. Perf
+measurements are expensive, so `perf.viewports` can narrow `shared.viewports`,
+but it must never name *different* viewports. If `shared.viewports` runs
+`desktop-tall` and `perf.viewports` runs `desktop`, perf measures a rendering no
+screenshot ever captured — it never sees the content below the fold that visreg
+is diffing, so a perf number has no visual evidence to explain it. Every perf
+viewport must also be in `shared.viewports`.
 
-### BAD — perf and audit measure viewports visreg never captures
+### BAD — perf measures viewports visreg never captures
 
 ```typescript
 config: {
-  visreg: { viewports: ['desktop-tall', 'phone-tall'] },
+  shared: { viewports: ['desktop-tall', 'phone-tall'] },
   perf: { viewports: ['desktop'] },
-  audit: { viewports: ['phone'] },
 }
 ```
 
-### GOOD — perf and audit narrow the visreg list, reusing the same sizes
+### GOOD — perf narrows `shared.viewports`, reusing the same sizes
 
 ```typescript
-const VISREG = ['desktop-tall', 'tablet-tall', 'phone-tall'] satisfies [string, ...string[]];
+const ALL = ['desktop-tall', 'tablet-tall', 'phone-tall'] satisfies [string, ...string[]];
 const MEASURED = ['desktop-tall', 'phone-tall'] satisfies [string, ...string[]];
 
 config: {
-  visreg: { viewports: VISREG },
+  shared: { viewports: ALL },
   perf: { viewports: MEASURED },
-  audit: { viewports: MEASURED },
 }
 ```
 
@@ -600,7 +598,7 @@ abTest('Sign-in dialog', {
   visregSelectors: [SIGN_IN_DIALOG],
   config: {
     // all viewports render the same dialog element, so desktop is enough - DO NOT DO THAT!!!
-    visreg: { viewports: ['desktop'] },
+    shared: { viewports: ['desktop'] },
     perf: { viewports: ['desktop', 'phone'] },
   },
 }, async ({ page }) => {
@@ -690,7 +688,7 @@ abTest('Footer locations', {
   startingPath: '/custom-form',
   visregSelectors: ['footer'],
   config: {
-    visreg: { viewports: MEASURED },
+    shared: { viewports: MEASURED },
   },
 }, async ({ page }) => {
   await waitUntilPageSettled(page);

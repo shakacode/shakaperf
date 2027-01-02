@@ -90,15 +90,15 @@ function viewportLabelList() {
 }
 
 /**
- * A category's viewport labels. LEFT UNSET on purpose when the user doesn't
+ * `perf.viewports` labels. LEFT UNSET on purpose when the user doesn't
  * narrow: the fallback to `shared.viewports` is resolved downstream by
  * `viewportsForCategory`, not baked in here. Materialising a default at parse
  * time would break the per-test override — `applyPerTestConfigOverrides` merges
  * the test's `config` onto the ALREADY-PARSED file config, so a filled-in
- * category default would outrank a per-test `shared.viewports` and silently
- * ignore it.
+ * `perf.viewports` default would outrank a per-test `shared.viewports` and
+ * silently ignore it.
  */
-function categoryViewportLabels() {
+function perfViewportLabels() {
   return viewportLabelList().optional();
 }
 
@@ -176,20 +176,21 @@ export const SharedConfigSchema = z
     /**
      * Full-definition viewports (label + dimensions + formFactor + DPR).
      * The registry: every viewport LABEL used anywhere else — `shared.viewports`,
-     * `<category>.viewports`, and per-test `config.<category>.viewports` — must
-     * resolve to an entry here. Defining a viewport does not run it.
+     * `perf.viewports`, and per-test `config.shared.viewports` /
+     * `config.perf.viewports` — must resolve to an entry here. Defining a
+     * viewport does not run it.
      */
     viewportDefinitions: viewportArray([DESKTOP_VIEWPORT, TABLET_VIEWPORT, PHONE_VIEWPORT]),
     /**
-     * Labels (from `shared.viewportDefinitions`) that every category runs at
-     * unless it sets its own `viewports`. This is the one place to change the
-     * breakpoints for a whole run; `visreg.viewports` / `perf.viewports` /
-     * `audit.viewports` override it per category (accessibility is always
-     * scanned at visreg's viewports), and a per-test `config.<category>.viewports` overrides that.
+     * Labels (from `shared.viewportDefinitions`) that every category runs at:
+     * `visreg`, `audit`, `accessibility`, `code_coverage`, and `perf` unless
+     * `perf.viewports` overrides it. Only `perf` may override `viewports` per
+     * category (file `perf.viewports` or per-test `config.perf.viewports`).
      *
-     * A per-test `config.shared.viewports` narrows every category the test
-     * runs — but only those the FILE config left unset, since an explicit
-     * file-level category list is the more specific of the two.
+     * A per-test `config.shared.viewports` sets the viewports for every
+     * category — and for `perf` too unless the FILE config set `perf.viewports`,
+     * since an explicit file-level `perf.viewports` is the more specific of the
+     * two.
      */
     viewports: viewportLabelList().default(['desktop', 'phone']),
     parallelism: z.number().int().positive(),
@@ -246,12 +247,6 @@ export const AccessibilityConfigSchema = z
 
 export const VisregConfigSchema = z
   .object({
-    /**
-     * Labels (from `shared.viewportDefinitions`) that visreg runs at. Unset
-     * means "whatever `shared.viewports` says"; set it to give visreg its own
-     * breakpoints, or replace per-test via `config.visreg.viewports`.
-     */
-    viewports: categoryViewportLabels(),
     mismatchThreshold: z.number().nonnegative().default(0.1),
     maxNumDiffPixels: z.number().int().nonnegative().default(50),
     comparePixelmatchThreshold: z.number().nonnegative().default(0.1),
@@ -293,7 +288,7 @@ export const PerfConfigSchema = z
      * means "whatever `shared.viewports` says"; set it to give perf its own
      * breakpoints, or replace per-test via `config.perf.viewports`.
      */
-    viewports: categoryViewportLabels(),
+    viewports: perfViewportLabels(),
     // Raw Lighthouse flags, passed straight through (the engine only layers in
     // the viewport's `formFactor` / `screenEmulation`). Set `maxWaitForLoad`
     // (ms) here to cap LH's wait for the page to fully load before it measures;
@@ -327,8 +322,6 @@ export const PerfConfigSchema = z
  */
 export const AuditConfigSchema = z
   .object({
-    // Unset means "whatever `shared.viewports` says".
-    viewports: categoryViewportLabels(),
     accessibility: AccessibilityConfigSchema,
     // Raw Lighthouse flags (same as `perf.lighthouseConfig`). Set
     // `maxWaitForLoad` here to cap LH's page-load wait; `DEFAULT_LH_CONFIG`
@@ -421,22 +414,6 @@ export const BisectConfigSchema = z.object({
     .default([]),
 }).strict();
 
-interface ViewportLabelSources {
-  shared: { viewports: readonly string[] };
-  visreg: { viewports?: readonly string[] };
-  perf: { viewports?: readonly string[] };
-  audit: { viewports?: readonly string[] };
-}
-
-function viewportLabelsForCategory(
-  config: ViewportLabelSources,
-  category: TestType,
-): readonly [section: string, labels: readonly string[]] {
-  const section = category === 'accessibility' || category === 'code_coverage' ? 'visreg' : category;
-  const labels = config[section].viewports;
-  return labels === undefined ? ['shared', config.shared.viewports] : [section, labels];
-}
-
 export const AbTestsConfigSchema = z
   .object({
     shared: SharedConfigSchema,
@@ -450,10 +427,11 @@ export const AbTestsConfigSchema = z
   .strict()
   .superRefine((cfg, ctx) => {
     const knownLabels = new Set(cfg.shared.viewportDefinitions.map((v) => v.label));
-    const lists = new Map<string, readonly string[]>();
-    for (const category of ['visreg', 'perf', 'audit'] as const) {
-      const [section, labels] = viewportLabelsForCategory(cfg, category);
-      lists.set(section, labels);
+    const lists: [section: 'shared' | 'perf', labels: readonly string[]][] = [
+      ['shared', cfg.shared.viewports],
+    ];
+    if (cfg.perf.viewports !== undefined) {
+      lists.push(['perf', cfg.perf.viewports]);
     }
     for (const [section, labels] of lists) {
       for (const label of labels) {
@@ -528,19 +506,23 @@ export function resolveViewports(
 
 /**
  * The viewports one stage category runs at, under one (already per-test-merged)
- * config. Category lists override the shared list; per-test values already
- * override file values through `applyPerTestConfigOverrides`.
+ * config. Only `perf` may override `shared.viewports`; `visreg`, `audit`,
+ * `accessibility`, and `code_coverage` always use `shared.viewports`.
+ * Per-test values already override file values through
+ * `applyPerTestConfigOverrides`.
  *
- *   test `config.<category>.viewports`   (most specific)
- *   file `<category>.viewports`
+ *   test `config.perf.viewports`     (perf only, most specific)
+ *   file `perf.viewports`            (perf only)
  *   test `config.shared.viewports`
- *   file `shared.viewports`              (least specific)
+ *   file `shared.viewports`          (least specific)
  */
 export function viewportsForCategory(
   config: AbTestsConfig,
   category: TestType,
 ): readonly Viewport[] {
-  const [, labels] = viewportLabelsForCategory(config, category);
+  const labels = category === 'perf' && config.perf.viewports !== undefined
+    ? config.perf.viewports
+    : config.shared.viewports;
   return resolveViewports(
     labels,
     config.shared.viewportDefinitions,

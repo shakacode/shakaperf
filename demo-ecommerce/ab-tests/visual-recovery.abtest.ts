@@ -16,9 +16,8 @@ abTest('Visual recovery demo - CSS mismatch then match', {
   testTypes: ['visreg'],
   visregSelectors: ['[data-cy="visual-recovery-swatch"]'],
   config: {
-    shared: { retries: 0 },
+    shared: { retries: 0, viewports: ['desktop'] },
     visreg: {
-      viewports: ['desktop'],
       compareRetries: 1,
       compareRetryDelay: 100,
       mismatchThreshold: 0,

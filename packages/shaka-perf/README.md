@@ -39,7 +39,7 @@ yarn shaka-perf compare --categories perf
 
 # Set any abtests.config.ts option for one run. Wins over the file and over a
 # test's own `config`. Works in compare, audit, bisect, troubleshoot, list-tests.
-yarn shaka-perf compare -- visreg.maxNumDiffPixels=0 'visreg.viewports=["phone"]'
+yarn shaka-perf compare -- visreg.maxNumDiffPixels=0 'shared.viewports=["phone"]'
 
 # Locate the first commit that introduced compare regressions. With no refs,
 # control HEAD is good and experiment HEAD is bad.

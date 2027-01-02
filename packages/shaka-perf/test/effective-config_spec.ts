@@ -218,7 +218,8 @@ describe('applyPerTestConfigOverrides validation', function () {
         playwrightOptions: { browser: 'chromium' },
         browserConsole: { failOn: ['error', 'warn'], allowList: [] },
       },
-      visreg: { mismatchThreshold: 0.1, viewports: ['desktop', 'phone'] },
+      visreg: { mismatchThreshold: 0.1 },
+      perf: { viewports: ['desktop', 'phone'] },
     });
 
   const testDef = (name: string, config: unknown) => ({ name, config }) as never;
@@ -247,9 +248,30 @@ describe('applyPerTestConfigOverrides validation', function () {
     // Previously dropped silently, then thrown from resolveViewports mid-run.
     assert.throws(
       () => applyPerTestConfigOverrides(fileConfig(), testDef('Home', {
-        visreg: { viewports: ['phome'] },
+        shared: { viewports: ['phome'] },
       })),
       /abTest\("Home"\).*unknown viewport label "phome"/s,
+    );
+    assert.throws(
+      () => applyPerTestConfigOverrides(fileConfig(), testDef('Home', {
+        perf: { viewports: ['phome'] },
+      })),
+      /abTest\("Home"\).*unknown viewport label "phome"/s,
+    );
+  });
+
+  it('rejects removed per-test visreg.viewports and audit.viewports', function () {
+    assert.throws(
+      () => applyPerTestConfigOverrides(fileConfig(), testDef('Home', {
+        visreg: { viewports: ['desktop'] },
+      })),
+      /abTest\("Home"\).*visreg: Unrecognized key.*viewports/s,
+    );
+    assert.throws(
+      () => applyPerTestConfigOverrides(fileConfig(), testDef('Home', {
+        audit: { viewports: ['desktop'] },
+      })),
+      /abTest\("Home"\).*audit: Unrecognized key.*viewports/s,
     );
   });
 
@@ -266,24 +288,25 @@ describe('applyPerTestConfigOverrides validation', function () {
     );
   });
 
-  // The precedence the `shared.viewports` default exists for: a test narrows
-  // every category at once, EXCEPT ones the file config pinned itself — an
-  // explicit file-level category list is the more specific of the two.
+  // `shared.viewports` drives visreg, audit, accessibility, and code_coverage
+  // unconditionally; perf follows it unless the file or test pins perf.viewports.
   const labelsFor = (effective: unknown, category: string): string[] =>
     viewportsForCategory(effective, category).map((v: { label: string }) => v.label);
 
-  it('lets a per-test shared.viewports narrow the categories the file left unset', function () {
+  it('lets a per-test shared.viewports narrow every non-perf category while file perf.viewports stays pinned', function () {
     const effective = applyPerTestConfigOverrides(fileConfig(), testDef('Home', {
       shared: { viewports: ['phone'] },
     }));
 
+    assert.deepEqual(labelsFor(effective, 'visreg'), ['phone']);
     assert.deepEqual(labelsFor(effective, 'audit'), ['phone']);
-    assert.deepEqual(labelsFor(effective, 'perf'), ['phone']);
-    // fileConfig() pins visreg to desktop + phone, so it wins.
-    assert.deepEqual(labelsFor(effective, 'visreg'), ['desktop', 'phone']);
+    assert.deepEqual(labelsFor(effective, 'accessibility'), ['phone']);
+    assert.deepEqual(labelsFor(effective, 'code_coverage'), ['phone']);
+    // fileConfig() pins perf to desktop + phone, so it wins over per-test shared.viewports.
+    assert.deepEqual(labelsFor(effective, 'perf'), ['desktop', 'phone']);
   });
 
-  it('lets a per-test viewportDefinitions drop a label only the shared default names', function () {
+  it('lets a per-test viewportDefinitions replace the default labels alongside shared.viewports and perf.viewports', function () {
     const DESKTOP = {
       label: 'desktop', width: 1280, height: 800,
       formFactor: 'desktop', deviceScaleFactor: 1,
@@ -292,25 +315,27 @@ describe('applyPerTestConfigOverrides validation', function () {
       label: 'phone-tall', width: 375, height: 1001,
       formFactor: 'mobile', deviceScaleFactor: 3,
     };
-    const pinned = { viewports: ['desktop', 'phone-tall'] };
+    const labels = ['desktop', 'phone-tall'];
 
     const effective = applyPerTestConfigOverrides(fileConfig(), testDef('Upsell', {
-      shared: { viewportDefinitions: [DESKTOP, PHONE_TALL] },
-      visreg: pinned, perf: pinned, audit: pinned,
+      shared: { viewportDefinitions: [DESKTOP, PHONE_TALL], viewports: labels },
+      perf: { viewports: labels },
     }));
 
-    assert.deepEqual(labelsFor(effective, 'visreg'), ['desktop', 'phone-tall']);
+    assert.deepEqual(labelsFor(effective, 'visreg'), labels);
+    assert.deepEqual(labelsFor(effective, 'perf'), labels);
     assert.equal(viewportsForCategory(effective, 'visreg')[1].height, 1001);
   });
 
-  it("lets a per-test category viewports outrank the test's own shared.viewports", function () {
+  it("lets a per-test perf.viewports outrank the test's own shared.viewports", function () {
     const effective = applyPerTestConfigOverrides(fileConfig(), testDef('Home', {
       shared: { viewports: ['phone'] },
-      audit: { viewports: ['desktop'] },
+      perf: { viewports: ['desktop'] },
     }));
 
-    assert.deepEqual(labelsFor(effective, 'audit'), ['desktop']);
-    assert.deepEqual(labelsFor(effective, 'perf'), ['phone']);
+    assert.deepEqual(labelsFor(effective, 'perf'), ['desktop']);
+    assert.deepEqual(labelsFor(effective, 'visreg'), ['phone']);
+    assert.deepEqual(labelsFor(effective, 'audit'), ['phone']);
   });
 
   it('accepts a valid override, keeping sibling keys and the hook function', function () {
@@ -323,7 +348,7 @@ describe('applyPerTestConfigOverrides validation', function () {
     assert.equal(effective.visreg.mismatchThreshold, 0.01);
     // Siblings fall through from the file rather than being re-defaulted away.
     assert.equal(effective.visreg.compareRetries, 2);
-    assert.deepEqual(effective.visreg.viewports, ['desktop', 'phone']);
+    assert.deepEqual(effective.perf.viewports, ['desktop', 'phone']);
     // Validation runs in-process on live objects — the hook is not serialised.
     assert.equal(effective.shared.beforeNavigate, hook);
   });
@@ -364,10 +389,11 @@ describe('applyPerTestConfigOverrides validation', function () {
   it('does not mutate the file config it merges onto', function () {
     const file = fileConfig();
     applyPerTestConfigOverrides(file, testDef('Home', {
-      visreg: { mismatchThreshold: 0.01, viewports: ['desktop'] },
+      visreg: { mismatchThreshold: 0.01 },
+      perf: { viewports: ['desktop'] },
     }));
 
     assert.equal(file.visreg.mismatchThreshold, 0.1);
-    assert.deepEqual(file.visreg.viewports, ['desktop', 'phone']);
+    assert.deepEqual(file.perf.viewports, ['desktop', 'phone']);
   });
 });

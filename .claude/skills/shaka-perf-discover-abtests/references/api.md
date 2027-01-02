@@ -33,6 +33,7 @@ abTest(name: string, {
   // per-test:
   config?: {
     shared?: {
+      viewports?: string[],               // Labels from shared.viewportDefinitions, e.g. ['desktop']
       beforeNavigate?: (ctx) => Promise<void>,  // Pre-navigation hook — see below
       playwrightOptions?: { ... },       // Partial launch-options override (browser, args)
     },
@@ -40,7 +41,6 @@ abTest(name: string, {
       mismatchThreshold?: number,  // 0.0–1.0. Default 0.1. Use 0.01 for static pages
       maxNumDiffPixels?: number,          // Max differing pixels allowed
       comparePixelmatchThreshold?: number,
-      viewports?: string[],               // Labels from shared.viewports, e.g. ['desktop']
       playwrightOptions?: { ... },        // Visreg-only launch-options override
       // The scan of visreg's page in `compare`: 'enabled' (default), 'disabled', or settings
       accessibility?: 'enabled' | 'disabled' | {
@@ -50,12 +50,11 @@ abTest(name: string, {
       },
     },
     perf?: {
-      viewports?: string[],
+      viewports?: string[],               // Perf-only override of shared.viewports
       lighthouseConfig?: { ... },         // Raw Lighthouse flags for this test
       playwrightOptions?: { ... },        // Perf-only launch-options override
     },
     audit?: {
-      viewports?: string[],
       lighthouseConfig?: { ... },         // Raw Lighthouse flags for this test
       accessibility?: ...,                // Same values, for the scan in `audit`
     },

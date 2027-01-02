@@ -2,7 +2,7 @@
 
 Each pattern below corresponds to a scenario you confirmed during probing. Only use a pattern if the corresponding behavior was actually observed.
 
-The `abTest()` config is **flat** (no `options` nesting): `startingPath`, `experimentPathOverride`, `testTypes`, `visregSelectors`, `markers`, plus a per-test `config` that overrides `abtests.config.ts` sections for this test alone (`config.visreg.mismatchThreshold`, `config.visreg.viewports`, `config.accessibility.disableRules`, …). Everything else (waits, clicks, hiding elements) is test-body Playwright code. See `api.md` for the full surface.
+The `abTest()` config is **flat** (no `options` nesting): `startingPath`, `experimentPathOverride`, `testTypes`, `visregSelectors`, `markers`, plus a per-test `config` that overrides `abtests.config.ts` sections for this test alone (`config.shared.viewports`, `config.visreg.mismatchThreshold`, `config.visreg.accessibility.disableRules`, …). Everything else (waits, clicks, hiding elements) is test-body Playwright code. See `api.md` for the full surface.
 
 Per-test `config` objects merge recursively; defined scalars, functions, and arrays replace the corresponding file values. Re-list all required `disableRules` in a per-test array.
 
@@ -14,7 +14,7 @@ See [writing-good-ab-tests.md](../../shaka-perf/references/writing-good-ab-tests
 
 ### How to choose selectors
 
-1. **CSS selectors (preferred)** — `visregSelectors: ['.section-class']` captures the element clipped to its bounding box within the current viewport. The engine automatically calls `scrollIntoViewIfNeeded()` before capture, so manual scroll calls are only needed to trigger lazy loading, not for positioning. The page is not resized to fit the element, so if a section is taller than the viewport, run the test at a tall viewport (`PHONE_TALL`/`TABLET_TALL`/`DESKTOP_TALL` — add it to `shared.viewports` and reference its label in `config.visreg.viewports`).
+1. **CSS selectors (preferred)** — `visregSelectors: ['.section-class']` captures the element clipped to its bounding box within the current viewport. The engine automatically calls `scrollIntoViewIfNeeded()` before capture, so manual scroll calls are only needed to trigger lazy loading, not for positioning. The page is not resized to fit the element, so if a section is taller than the viewport, run the test at a tall viewport (`PHONE_TALL`/`TABLET_TALL`/`DESKTOP_TALL` — add it to `shared.viewportDefinitions` and reference its label in `config.shared.viewports`).
 
 2. **Viewport + scroll (fallback)** — only use `visregSelectors: ['viewport']` if no CSS selector can target the section. See scroll-to-section pattern below.
 
@@ -40,7 +40,7 @@ Scroll through the page and identify natural visual sections a user would recogn
 - Semantic class name (`hero-slider`, `review-list`, not `_a3f2b`)
 - Unique — `querySelectorAll` returns exactly 1 element
 - Contains real text/images, not just empty wrappers
-- **Exists and has a size at every viewport the test runs at** — otherwise restrict the test with `config: { visreg: { viewports: [...] } }` (see "Viewport-conditional selectors" below)
+- **Exists and has a size at every viewport the test runs at** — otherwise restrict the test with `config: { shared: { viewports: [...] } }` (see "Viewport-conditional selectors" below)
 - **Includes its heading** — if an `<h2>` sits above, try the parent
 - **"Tells a story"** — screenshot makes sense on its own
 
@@ -56,7 +56,7 @@ Scroll through the page and identify natural visual sections a user would recogn
 ### Two-column layouts (content + sidebar)
 
 - Capture content column and sidebar as **separate tests**
-- Sidebar test should have `config: { visreg: { viewports: ['desktop'] } }` (sidebars typically hidden/repositioned on mobile)
+- Sidebar test should have `config: { shared: { viewports: ['desktop'] } }` (sidebars typically hidden/repositioned on mobile)
 - Detect sidebars: elements with `position: absolute/sticky/fixed` narrower than 50% page width
 
 ### Post-capture validation
@@ -64,7 +64,7 @@ Scroll through the page and identify natural visual sections a user would recogn
 After running each test, check `shaka-perf discover-abtests parse-report` output:
 - `whitePixelPercent > 90` → selector captures too much empty space. Try child or sibling.
 - `isBottomSeventyPercentWhite = true` → content concentrated at top
-- a pair `error` with `clip.width = 0` → the element has no box at that viewport — add a `config.visreg.viewports` restriction
+- a pair `error` with `clip.width = 0` → the element has no box at that viewport — add a `config.shared.viewports` restriction
 - **Always read the first screenshot** of a new selector — whitespace metrics alone can miss "technically not blank but visually useless" captures
 
 When a locator might match multiple elements, use `.first()`:
@@ -143,11 +143,11 @@ If there's no footer, use the last visible section or `page.locator('body > *:la
 
 ## Viewport-conditional selectors (element hidden on some viewports)
 
-Use when a selector only exists on certain viewports (e.g. `display: none` on mobile). Viewport labels come from `shared.viewports` in `abtests.config.ts` (defaults: `'phone'`, `'tablet'`, `'desktop'`).
+Use when a selector only exists on certain viewports (e.g. `display: none` on mobile). Viewport labels come from `shared.viewportDefinitions` in `abtests.config.ts` (defaults: `'desktop'`, `'tablet'`, `'phone'`).
 
-### Split into separate tests with a `config.visreg.viewports` override
+### Split into separate tests with a `config.shared.viewports` override
 
-Write separate `abTest()` calls scoped to specific viewports via `config: { visreg: { viewports: [...] } }`, so each test only runs where its selector exists. No branching logic, clear test names, failures easy to trace.
+Write separate `abTest()` calls scoped to specific viewports via `config: { shared: { viewports: [...] } }`, so each test only runs where its selector exists. No branching logic, clear test names, failures easy to trace.
 
 ```typescript
 import { abTest } from 'shaka-shared';
@@ -158,7 +158,7 @@ abTest('Homepage Map Section', {
   startingPath: '/',
   visregSelectors: ['.map-container'],
   config: {
-    visreg: { viewports: ['tablet', 'desktop'] },
+    shared: { viewports: ['tablet', 'desktop'] },
   },
 }, async ({ page }) => {
   await waitUntilPageSettled(page);
@@ -169,7 +169,7 @@ abTest('Homepage Mobile Featured', {
   startingPath: '/',
   visregSelectors: ['.mobile-featured-grid'],
   config: {
-    visreg: { viewports: ['phone'] },
+    shared: { viewports: ['phone'] },
   },
 }, async ({ page }) => {
   await waitUntilPageSettled(page);
@@ -178,13 +178,13 @@ abTest('Homepage Mobile Featured', {
 
 ### Different *logic* per viewport? Still split — don't branch
 
-When the viewport difference is test logic (different waits, clicks, or scroll behaviour), not just which selector to capture, it's tempting to branch on `viewport.label` inside one callback. Don't — that violates the "no `if`" rule and hides which path actually ran. Write one test per viewport, each with its own linear body and a `config.visreg.viewports` override:
+When the viewport difference is test logic (different waits, clicks, or scroll behaviour), not just which selector to capture, it's tempting to branch on `viewport.label` inside one callback. Don't — that violates the "no `if`" rule and hides which path actually ran. Write one test per viewport, each with its own linear body and a `config.shared.viewports` override:
 
 ```typescript
 // phone — results render as a list
 abTest('Search Results (phone)', {
   startingPath: '/search',
-  config: { visreg: { viewports: ['phone'] } },
+  config: { shared: { viewports: ['phone'] } },
 }, async ({ page }) => {
   await page.waitForSelector('.mobile-results', { state: 'visible' });
   await waitUntilPageSettled(page);
@@ -193,7 +193,7 @@ abTest('Search Results (phone)', {
 // desktop — results render in a split panel
 abTest('Search Results (desktop)', {
   startingPath: '/search',
-  config: { visreg: { viewports: ['desktop'] } },
+  config: { shared: { viewports: ['desktop'] } },
 }, async ({ page }) => {
   await page.waitForSelector('.search-split-panel', { state: 'visible' });
   await waitUntilPageSettled(page);
@@ -245,7 +245,7 @@ Click a button to open a modal, drawer, or expanded panel, then capture the resu
 abTest('Open [Modal Name] on [Page]', {
   startingPath: '/path',
   visregSelectors: ['viewport'],
-  config: { visreg: { viewports: ['desktop'] } },
+  config: { shared: { viewports: ['desktop'] } },
 }, async ({ page, annotate }) => {
   await waitUntilPageSettled(page);
   annotate('clicking button to open modal');
@@ -330,7 +330,7 @@ Capture the filled form at the end of this test. Cover the submitted state in a 
 abTest('Fill Booking on [Page]', {
   startingPath: '/path',
   visregSelectors: ['viewport'],
-  config: { visreg: { viewports: ['desktop'] } },
+  config: { shared: { viewports: ['desktop'] } },
 }, async ({ page, annotate }) => {
   await waitUntilPageSettled(page);
   // Fill all inputs first
@@ -406,7 +406,7 @@ import { waitUntilPageSettled } from 'shaka-perf/visreg/helpers';
 abTest('Click [CTA] on [Page]', {
   startingPath: '/start-page',
   visregSelectors: ['viewport'],
-  config: { visreg: { viewports: ['desktop'] } },
+  config: { shared: { viewports: ['desktop'] } },
 }, async ({ page, annotate }) => {
   await waitUntilPageSettled(page);
   annotate('clicking CTA link');

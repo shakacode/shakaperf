@@ -202,7 +202,7 @@ describe('cost-of-pain reframe model', () => {
       basePage({ id: 'scan-only', name: 'Scan only', startingPath: '/scan-only', metrics: {}, a11y: { violations: [{ ruleId: 'image-alt', impact: 'serious' }] } }),
     ]);
     fs.writeFileSync(path.join(dir, 'scan-only', 'audit.json'), JSON.stringify({
-      ...executionFixture(), shakaPerfVersion, kind: 'skipped', stage: stageIds.audit, reason: 'phone not in audit.viewports',
+      ...executionFixture(), shakaPerfVersion, kind: 'skipped', stage: stageIds.audit, reason: 'phone not in shared.viewports',
     }));
 
     const result = await renderClientReport(dir);

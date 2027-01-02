@@ -87,9 +87,6 @@ export default defineConfig({
   },
 
   visreg: {
-    // Overrides shared.viewports (desktop + phone) for visreg alone —
-    // screenshots are cheap, so the extra breakpoint is worth it here.
-    viewports: ['desktop', 'tablet', 'phone'],
     maxNumDiffPixels: 50,
     mismatchThreshold: 0.1,
   },

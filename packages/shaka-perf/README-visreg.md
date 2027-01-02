@@ -105,6 +105,8 @@ import { defineConfig } from 'shaka-perf/compare';
 
 export default defineConfig({
   shared: {
+    // Viewports every category runs at (`perf.viewports` may override for perf alone).
+    viewports: ['desktop', 'phone'],
     // Browser-launch options every stage respects; `visreg.playwrightOptions`
     // and `perf.playwrightOptions` may override per-category (same type).
     playwrightOptions: {
@@ -113,8 +115,6 @@ export default defineConfig({
     },
   },
   visreg: {
-    // Overrides shared.viewports for visreg alone; omit to inherit it.
-    viewports: ['desktop', 'tablet', 'phone'],
     compareRetries: 2,
     compareRetryDelay: 500,
     maxNumDiffPixels: 50,
@@ -153,47 +153,46 @@ alone. The visreg knobs (`config.visreg`):
 
 | Knob                         | Description                                                                              |
 | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| `mismatchThreshold`   | Percentage of different pixels allowed to pass (default: 0.1)                            |
+| `mismatchThreshold`          | Percentage of different pixels allowed to pass (default: 0.1)                            |
 | `maxNumDiffPixels`           | Absolute cap on differing pixels before a comparison fails                               |
 | `comparePixelmatchThreshold` | Per-pixel color-distance sensitivity for the pixelmatch comparison                       |
-| `viewports`                  | Narrow which viewports this test's visreg runs at (labels from `shared.viewportDefinitions`) |
 
 ```ts
 abTest('Cart', {
   startingPath: '/cart',
   config: {
-    visreg: { mismatchThreshold: 0.01, viewports: ['desktop'] },
+    shared: { viewports: ['desktop'] },
+    visreg: { mismatchThreshold: 0.01 },
   },
 }, async ({ page }) => { /* ... */ });
 ```
 
-Viewport narrowing is per-category: `config.visreg.viewports` narrows visreg
-and the accessibility scan that runs on its page — perf and audit each have their own
-`config.<category>.viewports`, so a test can be desktop-only for visreg while
-still benching on the phone. To narrow every category at once, set
-`config.shared.viewports` instead; it supplies the default for each category
-that has no `viewports` of its own, at both the file and per-test level:
+Viewports live on `shared.viewports` (and per-test `config.shared.viewports`),
+which drives `visreg`, `audit`, `accessibility`, `code_coverage`, and `perf`
+unless `perf` sets its own override. Only `perf` accepts a per-category
+`viewports` list:
 
 ```
-config.<category>.viewports   (per-test)     most specific
-<category>.viewports          (file)
+config.perf.viewports         (per-test, perf only)   most specific
+perf.viewports                (file, perf only)
 config.shared.viewports       (per-test)
-shared.viewports              (file)         least specific — defaults to desktop + phone
+shared.viewports              (file)                  least specific — defaults to desktop + phone
 ```
 
 `config.visreg.accessibility: 'disabled'` turns that scan off, at both levels
 too. Instead of the default `'enabled'` it also takes settings: `tags`,
 `disableRules` and `includeRules`;
 `audit` has its own in `config.audit.accessibility`, and scans at
-`visreg.viewports` as well.
+`shared.viewports` as well.
 
-An explicit file-level `<category>.viewports` therefore beats a per-test
-`config.shared.viewports`. Every label in any of these must be defined in
-`shared.viewportDefinitions`, which is only a registry — defining a viewport
-does not run it.
+An explicit file-level `perf.viewports` therefore beats a per-test
+`config.shared.viewports` for `perf`, while every other category follows
+`config.shared.viewports`. Every label in `shared.viewports` and
+`perf.viewports` must be defined in `shared.viewportDefinitions`, which is only
+a registry — defining a viewport does not run it.
 
 Every defined per-test key REPLACES the file value wholesale — arrays included
-(`config.visreg.viewports: ['phone']` is the effective list, not a union with
+(`config.shared.viewports: ['phone']` is the effective list, not a union with
 the file's). Keys you leave undefined fall through to the file value.
 
 Interactions, ready-waits, and hide/remove options are gone from the config —

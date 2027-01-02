@@ -370,7 +370,7 @@ describe('runPipeline', () => {
     const selected = pipeline();
     for (const stage of selected.stages.slice(1)) Object.assign(stage, { measuresApplication: false });
     jest.mocked(readTestSource).mockClear().mockImplementation(() => { throw new Error("Source must not be required"); });
-    const test: AbTestDefinition = { ...frozenTest, config: { visreg: { viewports: ['desktop'] }, perf: { viewports: ['phone'] } } };
+    const test: AbTestDefinition = { ...frozenTest, config: { shared: { viewports: ['desktop'] }, perf: { viewports: ['phone'] } } };
     const result = await runWithFrozenTest({ tests: [test], viewportsFilter: ['phone'], skipReport: true }, selected);
     expect(result.hasFailures).toBe(false);
     expect(readTestSource).not.toHaveBeenCalled();
@@ -538,7 +538,7 @@ describe('runPipeline', () => {
         return { measurement: {}, metadata: {} };
       });
     };
-    const test: AbTestDefinition = { ...frozenTest, config: { shared: { retries: 2, retryDelay: 0 }, visreg: { viewports: ['desktop', 'phone'] } } };
+    const test: AbTestDefinition = { ...frozenTest, config: { shared: { retries: 2, retryDelay: 0, viewports: ['desktop', 'phone'] } } };
     const { testResults } = await runWithFrozenTest({ tests: [test], categories: 'visreg', skipReport: true }, selected);
     const card = testResults[0]!;
     const counts = card.outcomes.filter(o => o.executionDetails.recoveredAfterRetries).map(o => o.executionDetails.taskRetries);
@@ -554,7 +554,7 @@ describe('runPipeline', () => {
         misMatchPercentage: 1, diffPixels: 1, threshold: 0, diffBbox: null, savedByRetries: false,
         visualComparisonCount: attempts, visualComparisonLimit: 3 }]), metadata: {} };
     };
-    const test: AbTestDefinition = { ...frozenTest, config: { visreg: { viewports: ['desktop'], compareRetries: 2 } } };
+    const test: AbTestDefinition = { ...frozenTest, config: { shared: { viewports: ['desktop'] }, visreg: { compareRetries: 2 } } };
     const result = await runWithFrozenTest({ tests: [test], stages: 'visreg', skipReport: true }, selected);
     expect(result.testResults[0]!.chips).toEqual([expect.objectContaining({
       tag: 'visual change', text: 'visual change: 1 diff',
@@ -573,7 +573,7 @@ describe('runPipeline', () => {
         visualComparisonCount: retries + 1,
       }))), metadata: {} };
     };
-    const test: AbTestDefinition = { ...frozenTest, config: { visreg: { viewports: ['desktop'] } } };
+    const test: AbTestDefinition = { ...frozenTest, config: { shared: { viewports: ['desktop'] } } };
     const result = await runWithFrozenTest({ tests: [test], stages: 'visreg', skipReport: true }, selected);
     expect(result.testResults[0]!.chips).toEqual([expect.objectContaining({
       tag: 'visreg unstable', text: `visreg unstable (matched after ${retries + 1} comparisons)`,
@@ -748,7 +748,7 @@ describe('runPipeline', () => {
         parallelism: 1, retries: 0,
         playwrightOptions: { browser: 'chromium', waitTimeout: 1_000 },
         browserConsole: { failOn: [], allowList: [] }, viewports: [label] },
-      visreg: { viewports: [label] }, perf: { viewports: [perfLabel] },
+      perf: { viewports: [perfLabel] },
     });
     const run = (label: string, extra: Partial<RuntimeOptions> = {}) => runPipeline(pipeline(), {
       cwd, tests: [frozenTest], config: configFor(label),
@@ -960,8 +960,8 @@ describe('runPipeline', () => {
 });
 
 describe('pre-run wipe', () => {
-  // The narrowed test's plan is tablet-only for visreg; desktop/phone dirs
-  // hold outcomes from a run before the narrowing.
+  // The narrowed test's plan is tablet-only via shared.viewports; desktop/phone
+  // dirs hold outcomes from a run before the narrowing.
   const narrowedTest: AbTestDefinition = {
     name: 'Narrowed homepage',
     startingPath: '/',
@@ -969,7 +969,7 @@ describe('pre-run wipe', () => {
     line: null,
     testTypes: null,
     testFn: async () => {},
-    config: { visreg: { viewports: ['tablet'] } },
+    config: { shared: { viewports: ['tablet'] } },
   };
 
   let cwd: string;
@@ -1045,11 +1045,11 @@ describe('pre-run wipe', () => {
 });
 
 describe('unselected categories', () => {
-  // demo-ecommerce's shape: visreg widens the shared default. A perf-only run
-  // used to persist visreg's "skipped by --categories" markers at desktop +
-  // tablet, and report assembly unioned every registered stage's viewports,
-  // so each test gained two rows the run never measured — rows the
-  // phone-framed client report renders as "we couldn't measure this page".
+  // When shared.viewports is wider than perf.viewports, a perf-only run used
+  // to persist visreg's "skipped by --categories" markers at desktop + tablet,
+  // and report assembly unioned every registered stage's viewports, so each
+  // test gained two rows the run never measured — rows the phone-framed client
+  // report renders as "we couldn't measure this page".
   const homepage: AbTestDefinition = {
     name: 'Homepage',
     startingPath: '/',
@@ -1078,8 +1078,8 @@ describe('unselected categories', () => {
       result = await runPipeline(pipeline(), {
         cwd,
         config: buildAbTestsConfig({
-          shared: { controlURL: 'http://control.test', experimentURL: 'http://experiment.test', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] }, viewports: ['phone'], timeoutMs: 1_000, retries: 0, retryDelay: 0 },
-          visreg: { viewports: ['phone', 'desktop', 'tablet'] },
+          shared: { controlURL: 'http://control.test', experimentURL: 'http://experiment.test', parallelism: 1, playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 }, browserConsole: { failOn: ['error', 'warn'], allowList: [] }, viewports: ['phone', 'desktop', 'tablet'], timeoutMs: 1_000, retries: 0, retryDelay: 0 },
+          perf: { viewports: ['phone'] },
         }),
         controlURL: 'http://control.test',
         experimentURL: 'http://experiment.test',
@@ -1208,7 +1208,7 @@ describe('per-side visreg failures', () => {
         await controlDone;
         throw new Error('locator.click: Timeout 60000ms exceeded.');
       },
-      config: { visreg: { viewports: ['tablet'] } },
+      config: { shared: { viewports: ['tablet'] } },
     };
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'shaka-visreg-side-'));
     // Loading a user config asserts the shaka-shared next to it is new enough.

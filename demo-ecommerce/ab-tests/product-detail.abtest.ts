@@ -25,10 +25,8 @@ abTest('Product Detail - Desktop Actions', {
   testTypes: ['visreg'],
   visregSelectors: ['[data-cy="product-actions-desktop"]'],
   config: {
-    // Per-test viewports are per-category — pin audit too, or it runs this
-    // test at its own default (desktop + phone).
-    visreg: { viewports: ['tablet', 'desktop'], mismatchThreshold: 0.01 },
-    audit: { viewports: ['tablet', 'desktop'] },
+    shared: { viewports: ['tablet', 'desktop'] },
+    visreg: { mismatchThreshold: 0.01 },
   },
 }, async ({ page }) => {
   await page.waitForSelector('[data-cy="product-actions-desktop"]');
@@ -40,12 +38,11 @@ abTest('Product Detail - Show Product Journey Toggle', {
   startingPath: '/products/1',
   testTypes: ['visreg'],
   config: {
+    shared: { viewports: ['phone'] },
     visreg: {
-      viewports: ['phone'],
       accessibility: { disableRules: ['color-contrast', 'aria-progressbar-name'] },
     },
     audit: {
-      viewports: ['phone'],
       accessibility: { disableRules: ['color-contrast', 'aria-progressbar-name'] },
     },
   },
@@ -61,8 +58,8 @@ abTest('Click Reviews on Product Detail', {
   startingPath: '/products/1',
   testTypes: ['visreg'],
   config: {
-    visreg: { viewports: ['desktop'], maxNumDiffPixels: 5 },
-    audit: { viewports: ['desktop'] },
+    shared: { viewports: ['desktop'] },
+    visreg: { maxNumDiffPixels: 5 },
   },
 }, async ({ page, viewport }) => {
   if (viewport.label === 'mobile') {
@@ -82,8 +79,8 @@ abTest('Product Details => Click on Reviews => Click on Deals', {
   startingPath: '/products/1',
   testTypes: ['visreg'],
   config: {
-    visreg: { viewports: ['desktop'], maxNumDiffPixels: 5 },
-    audit: { viewports: ['desktop'] },
+    shared: { viewports: ['desktop'] },
+    visreg: { maxNumDiffPixels: 5 },
   },
 }, async ({ page, viewport  }) => {
   if (viewport.label === 'mobile') {

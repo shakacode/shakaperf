@@ -80,10 +80,10 @@ describe('accessibility config', () => {
     expect(config.audit.accessibility).toMatchObject({ disableRules: ['color-contrast'] });
   });
 
-  it('scans in audit at the viewports compare scans at', () => {
+  it('scans accessibility at shared.viewports even when perf overrides viewports', () => {
     const config = buildAbTestsConfig(baseConfig({
-      visreg: { viewports: ['desktop'] },
-      audit: { viewports: ['phone'] },
+      shared: { viewports: ['desktop'] },
+      perf: { viewports: ['phone'] },
     }));
 
     expect(viewportsByStageCategory(config).accessibility.map((v) => v.label)).toEqual(['desktop']);
@@ -113,16 +113,16 @@ describe('resolveViewports', () => {
   });
 });
 
-describe('shared.viewports as the per-category default', () => {
+describe('shared.viewports and perf.viewports', () => {
   it('defaults to desktop + phone for every category', () => {
     const byCategory = viewportsByStageCategory(buildAbTestsConfig(baseConfig()));
 
-    for (const category of ['visreg', 'perf', 'audit', 'accessibility'] as const) {
+    for (const category of ['visreg', 'perf', 'audit', 'accessibility', 'code_coverage'] as const) {
       expect(byCategory[category].map((v) => v.label)).toEqual(['desktop', 'phone']);
     }
   });
 
-  it('feeds every category that did not set its own viewports', () => {
+  it('uses shared.viewports for every category except perf when perf.viewports is set', () => {
     const byCategory = viewportsByStageCategory(buildAbTestsConfig(baseConfig({
       shared: {
         ...baseConfig().shared,
@@ -132,7 +132,7 @@ describe('shared.viewports as the per-category default', () => {
     })));
 
     expect(byCategory.perf.map((v) => v.label)).toEqual(['desktop']);
-    for (const category of ['visreg', 'audit', 'accessibility'] as const) {
+    for (const category of ['visreg', 'audit', 'accessibility', 'code_coverage'] as const) {
       expect(byCategory[category].map((v) => v.label)).toEqual(['tablet']);
     }
   });
@@ -153,31 +153,40 @@ describe('shared.viewports as the per-category default', () => {
     }))).toThrow('shared.viewports: unknown viewport label "watch"');
   });
 
+  it('rejects a perf.viewports label that no definition covers', () => {
+    expect(() => buildAbTestsConfig(baseConfig({
+      perf: { viewports: ['watch'] },
+    }))).toThrow('perf.viewports: unknown viewport label "watch"');
+  });
+
   const TABLET_ONLY = {
     label: 'tablet', width: 768, height: 1024,
     formFactor: 'mobile' as const, deviceScaleFactor: 2,
   };
-  const everyCategoryPinnedToTablet = {
-    shared: { ...baseConfig().shared, viewportDefinitions: [TABLET_ONLY] },
-    visreg: { viewports: ['tablet'] },
-    perf: { viewports: ['tablet'] },
-    audit: { viewports: ['tablet'] },
-  };
 
-  it('leaves an unresolvable shared.viewports alone when no category reads it', () => {
-    const config = buildAbTestsConfig(baseConfig(everyCategoryPinnedToTablet));
+  it('always validates shared.viewports even when perf.viewports is pinned', () => {
+    expect(() => buildAbTestsConfig(baseConfig({
+      shared: { ...baseConfig().shared, viewportDefinitions: [TABLET_ONLY] },
+      perf: { viewports: ['tablet'] },
+    }))).toThrow('shared.viewports: unknown viewport label "desktop"');
 
-    expect(config.shared.viewports).toEqual(['desktop', 'phone']);
-    for (const category of ['visreg', 'perf', 'audit', 'accessibility'] as const) {
+    const config = buildAbTestsConfig(baseConfig({
+      shared: { ...baseConfig().shared, viewportDefinitions: [TABLET_ONLY], viewports: ['tablet'] },
+      perf: { viewports: ['tablet'] },
+    }));
+    for (const category of ['visreg', 'perf', 'audit', 'accessibility', 'code_coverage'] as const) {
       expect(viewportsForCategory(config, category).map((v) => v.label)).toEqual(['tablet']);
     }
   });
 
-  it('rejects the same shared.viewports once a category falls back to it', () => {
-    const { perf: _dropped, ...withPerfUnset } = everyCategoryPinnedToTablet;
+  it('rejects removed category viewports on visreg and audit', () => {
+    expect(() => buildAbTestsConfig(baseConfig({
+      visreg: { viewports: ['desktop'] },
+    }))).toThrow(/visreg: Unrecognized key.*viewports/);
 
-    expect(() => buildAbTestsConfig(baseConfig(withPerfUnset)))
-      .toThrow('shared.viewports: unknown viewport label "desktop"');
+    expect(() => buildAbTestsConfig(baseConfig({
+      audit: { viewports: ['desktop'] },
+    }))).toThrow(/audit: Unrecognized key.*viewports/);
   });
 });
 

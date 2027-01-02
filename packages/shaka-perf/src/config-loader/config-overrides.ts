@@ -19,7 +19,7 @@ Config overrides:
   Set any abtests.config.ts option for this run after \`--\`. It wins over the
   config file and over a test's own \`config\`. Values are read as JSON, anything
   else is a string; quote JSON for the shell.
-    -- visreg.maxNumDiffPixels=0 'visreg.viewports=["phone"]'
+    -- visreg.maxNumDiffPixels=0 'shared.viewports=["phone"]'
 `;
 
 export interface ConfigOverride {
