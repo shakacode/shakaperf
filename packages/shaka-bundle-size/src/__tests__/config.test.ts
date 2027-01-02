@@ -8,6 +8,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  BundleSizeConfigSchema,
   defineConfig,
   resolveConfig,
   loadConfigSync,
@@ -70,6 +71,20 @@ describe('resolveConfig', () => {
         regressionPolicy: 'not-a-function' as unknown as BundleSizeConfig['regressionPolicy'],
       }),
     ).toThrow('regressionPolicy: regressionPolicy must be a function');
+  });
+
+  it('preserves Zod v3 schema compatibility for exported schemas and Infinity thresholds', () => {
+    const invalid = BundleSizeConfigSchema.safeParse({ statsFile: '' });
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      expect(invalid.error.errors[0]?.message).toBe('statsFile is required');
+    }
+
+    const resolved = resolveConfig({
+      ...minimalConfig,
+      thresholds: { default: Infinity },
+    });
+    expect(resolved.thresholds.default).toBe(Infinity);
   });
 
   it('respects custom baselineDir', () => {

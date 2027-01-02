@@ -7,7 +7,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { loadConfigFile, findConfigFile as sharedFindConfigFile } from './config-loader';
 import type { RegressionPolicyFunction, PolicyResult } from './types';
 import { RegressionType } from './types';
@@ -213,10 +213,9 @@ function deriveBaselineFile(bundleNamePrefix: string | undefined): string {
 export function resolveConfig(config: unknown): ResolvedConfig {
   const parseResult = BundleSizeConfigSchema.safeParse(config);
   if (!parseResult.success) {
-    const firstError = parseResult.error.issues[0];
-    const fieldPath = firstError ? firstError.path.join('.') : '';
-    const message = firstError ? firstError.message : 'Invalid configuration';
-    throw new Error(fieldPath ? `${fieldPath}: ${message}` : message);
+    const firstError = parseResult.error.errors[0];
+    const fieldPath = firstError.path.join('.');
+    throw new Error(fieldPath ? `${fieldPath}: ${firstError.message}` : firstError.message);
   }
   const validConfig = parseResult.data;
 
