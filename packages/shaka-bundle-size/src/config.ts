@@ -7,7 +7,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { loadConfigFile, findConfigFile as sharedFindConfigFile } from './config-loader';
 import type { RegressionPolicyFunction, PolicyResult } from './types';
 import { RegressionType } from './types';
