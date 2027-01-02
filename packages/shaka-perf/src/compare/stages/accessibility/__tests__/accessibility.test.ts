@@ -293,6 +293,19 @@ describe('accessibility scan on the visreg page', () => {
     expect(mockAxeAnalyze).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps what the test hovers hovered, although the page scrolls to its top', async () => {
+    const send = jest.fn(async (command: string) => ({ root: { nodeId: 1 }, nodeIds: command === 'DOM.querySelectorAll' ? [7, 8] : [] }));
+    const page = fakePage(undefined, 'chromium', send);
+    const evaluate = jest.spyOn(page, 'evaluate');
+    mockAxeAnalyze.mockResolvedValue(ok);
+
+    await createVisregPageScanner(fakeContext(), { tags: ['wcag2a'], disableRules: [] }).inspectPage(page, true);
+
+    const held = send.mock.calls.filter(([command]) => command === 'CSS.forcePseudoState');
+    expect(held.map(([, options]: unknown[]) => options)).toEqual([7, 8].map((nodeId) => ({ nodeId, forcedPseudoClasses: ['hover'] })));
+    expect(Math.max(...send.mock.invocationCallOrder)).toBeLessThan(evaluate.mock.invocationCallOrder[0]);
+  });
+
   it('fails visreg when a page cannot be scanned', async () => {
     mockAxeAnalyze.mockRejectedValue(new Error('page closed'));
     const scanner = createVisregPageScanner(fakeContext(), { tags: ['wcag2a'], disableRules: [] });
@@ -389,9 +402,13 @@ function compareFinding({
   };
 }
 
-function fakePage(probe = { title: 'Real page', html: '<main>ok</main>' }): Page {
+function fakePage(probe = { title: 'Real page', html: '<main>ok</main>' }, browserName = 'firefox', send = jest.fn()): Page {
   return {
     clock: { resume: async () => {} },
+    context: () => ({
+      browser: () => ({ browserType: () => ({ name: () => browserName }) }),
+      newCDPSession: async () => ({ send }),
+    }),
     evaluate: async (_fn: unknown, arg?: unknown) => (
       Array.isArray(arg) ? arg.map(() => ({ x: 1, y: 2, width: 3, height: 4 })) : probe
     ),

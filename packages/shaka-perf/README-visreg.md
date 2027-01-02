@@ -183,7 +183,9 @@ shared.viewports              (file)         least specific — defaults to desk
 
 `config.visreg.accessibility: 'disabled'` turns that scan off, at both levels
 too. Instead of the default `'enabled'` it also takes settings: `tags`,
-`disableRules` and `includeRules`;
+`disableRules`, `includeRules` and `reportIncomplete`. That last one, off by
+default, also reports what axe couldn't decide, tagged `needs-review`: text over
+a photo, for example, or text in exactly the color of its background.
 `audit` has its own in `config.audit.accessibility`, and scans at
 `visreg.viewports` as well.
 

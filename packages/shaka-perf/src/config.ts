@@ -233,13 +233,15 @@ const AccessibilitySettingsSchema = z
     tags: z.array(z.string()).default([...DEFAULT_ACCESSIBILITY_TAGS]),
     disableRules: z.array(z.string()).default([]),
     includeRules: z.array(z.string()).optional(),
+    // Also report what axe lists under `incomplete`: what it couldn't decide.
+    reportIncomplete: z.boolean().optional(),
   })
   .strict();
 
 /** `visreg.accessibility` and `audit.accessibility`: same shape, no inheritance between them. */
 export const AccessibilityConfigSchema = z
   .union([z.enum(['enabled', 'disabled']), AccessibilitySettingsSchema], {
-    errorMap: () => ({ message: "expected 'enabled', 'disabled' or { tags, disableRules, includeRules }" }),
+    errorMap: () => ({ message: "expected 'enabled', 'disabled' or { tags, disableRules, includeRules, reportIncomplete }" }),
   })
   .default('enabled')
   .transform((value) => (value === 'enabled' ? AccessibilitySettingsSchema.parse({}) : value));

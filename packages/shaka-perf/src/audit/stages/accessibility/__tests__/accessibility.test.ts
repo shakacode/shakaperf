@@ -35,8 +35,9 @@ jest.mock('sharp', () => jest.fn(() => ({
   metadata: jest.fn(async () => ({ width: 100, height: 80 })),
 })));
 
+import type { AxeResults } from 'axe-core';
 import type { AccessibilityStageConfig } from '../config';
-import { normalizeViolation, projectAccessibilityRawArtifact } from '../artifacts';
+import { normalizeViolation, projectAccessibilityRawArtifact, violationsOf } from '../artifacts';
 import {
   collectConfiguredFilterOptions,
   countFilterOptionsForScans,
@@ -83,6 +84,24 @@ describe('audit.accessibility', () => {
     expect(stage('disabled').applies(test('enabled'), DESKTOP_VIEWPORT)).toBe(true);
     expect(stage('disabled').applies(test({ disableRules: ['image-alt'] }), DESKTOP_VIEWPORT)).toBe(true);
     expect(stage(settings).applies(test('disabled'), DESKTOP_VIEWPORT)).toBe(false);
+  });
+});
+
+describe('violationsOf', () => {
+  const contrast = (html: string, tags = ['wcag2aa']) => ({
+    id: 'color-contrast', impact: 'serious', help: 'Contrast', helpUrl: 'http://rule', tags, nodes: [{ html, target: ['#tab'] }],
+  });
+  const axeResults = { violations: [contrast('<a>Gray</a>')], incomplete: [contrast('<a>White on white</a>')] } as unknown as AxeResults;
+  const found = (reportIncomplete: boolean) => (
+    violationsOf(axeResults, { reportIncomplete }).map(({ tags, nodes }) => [nodes[0].html, tags])
+  );
+
+  it("reports axe's violations only, unless asked for more", () => {
+    expect(found(false)).toEqual([['<a>Gray</a>', ['wcag2aa']]]);
+  });
+
+  it('adds what axe could not decide, tagged for review', () => {
+    expect(found(true)).toEqual([['<a>Gray</a>', ['wcag2aa']], ['<a>White on white</a>', ['wcag2aa', 'needs-review']]]);
   });
 });
 

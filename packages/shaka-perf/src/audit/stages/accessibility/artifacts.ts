@@ -5,7 +5,8 @@
  * License in LICENSE.md.
  */
 
-import type { ImpactValue, NodeResult, Result } from 'axe-core';
+import type { AxeResults, ImpactValue, NodeResult, Result } from 'axe-core';
+import type { AccessibilityEffectiveConfig } from './config';
 import type {
   AccessibilityRawArtifact,
   AccessibilityResult,
@@ -19,6 +20,28 @@ export const ACCESSIBILITY_SCREENSHOT_FILENAME = 'accessibility-screenshot.png';
 
 const MAX_NODE_HTML_CHARS = 500;
 const MAX_NODE_FAILURE_SUMMARY_CHARS = 2000;
+
+/** On what `reportIncomplete` adds, so the report's tag filter can tell it from axe's violations. */
+export const NEEDS_REVIEW_TAG = 'needs-review';
+
+/**
+ * axe's violations and, with `reportIncomplete`, what axe couldn't decide. That
+ * is text over a photo, for example, and also text in exactly the color of its
+ * background: axe can't tell whether it's hidden on purpose. In a compare, what
+ * is the same on both sides stays `unchanged`.
+ */
+export function violationsOf(
+  axeResults: AxeResults,
+  { reportIncomplete }: Pick<AccessibilityEffectiveConfig, 'reportIncomplete'>,
+): AccessibilityViolation[] {
+  const violations = axeResults.violations.map(normalizeViolation);
+  if (!reportIncomplete) return violations;
+
+  return violations.concat(axeResults.incomplete.map((result) => {
+    const unsure = normalizeViolation(result);
+    return { ...unsure, tags: [...unsure.tags, NEEDS_REVIEW_TAG] };
+  }));
+}
 
 export function normalizeViolation(result: Result): AccessibilityViolation {
   const resultTags = (result as Result & { tags?: readonly string[] }).tags ?? [];
