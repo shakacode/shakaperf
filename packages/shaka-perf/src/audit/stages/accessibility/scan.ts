@@ -19,7 +19,7 @@ import { waitForBotWallToClear } from '../../real-chrome';
 import { deviceContextOptions } from '../../../device-identity';
 import { launchStageBrowser, stageContextOptions } from '../../stage-browser';
 import { resolvePlaywrightOptions, type PlaywrightOptions } from '../../../config';
-import { normalizeViolation } from './artifacts';
+import { violationsOf } from './artifacts';
 import type { AccessibilityEffectiveConfig, AccessibilityStageConfig } from './config';
 import type {
   AccessibilityNodeBounds,
@@ -144,7 +144,7 @@ export async function scanLoadedPage(
   }
 
   const axeResults = await builder.analyze();
-  const violations = axeResults.violations.map(normalizeViolation);
+  const violations = violationsOf(axeResults, effective);
   await attachNodeBounds(page, violations);
   const screenshot = await captureAccessibilityScreenshot(
     ctx,

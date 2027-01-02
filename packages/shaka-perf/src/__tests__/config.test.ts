@@ -55,7 +55,7 @@ describe('accessibility config', () => {
     expect(parse('enabled')).toEqual(parse(undefined));
     expect(parse('disabled')).toBe('disabled');
     expect(parse({ tags: ['wcag2a'] })).toEqual({ tags: ['wcag2a'], disableRules: [] });
-    expect(() => parse('off')).toThrow("visreg.accessibility: expected 'enabled', 'disabled' or { tags, disableRules, includeRules }");
+    expect(() => parse('off')).toThrow("visreg.accessibility: expected 'enabled', 'disabled' or { tags, disableRules, includeRules, reportIncomplete }");
     expect(() => parse({ disableRule: [] })).toThrow("visreg.accessibility: Unrecognized key(s) in object: 'disableRule'");
   });
 

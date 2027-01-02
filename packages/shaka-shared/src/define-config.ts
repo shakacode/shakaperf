@@ -103,6 +103,11 @@ export interface AccessibilitySettingsInput {
   tags?: string[];
   disableRules?: string[];
   includeRules?: string[];
+  /**
+   * Also report what axe couldn't decide, such as text over a photo or text in
+   * the color of its background. Tagged `needs-review`. Default: false.
+   */
+  reportIncomplete?: boolean;
 }
 
 /** `'enabled'`, the default, scans with the default settings. */

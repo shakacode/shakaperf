@@ -27,9 +27,10 @@ export interface AccessibilityEffectiveConfig {
   tags: string[];
   disableRules: string[];
   includeRules: string[] | null;
+  reportIncomplete: boolean;
 }
 
 export function effectiveAccessibilityConfig(settings: AccessibilitySettings): AccessibilityEffectiveConfig {
-  const { tags, disableRules, includeRules } = settings;
-  return { tags, disableRules, includeRules: includeRules ?? null };
+  const { tags, disableRules, includeRules, reportIncomplete } = settings;
+  return { tags, disableRules, includeRules: includeRules ?? null, reportIncomplete: reportIncomplete ?? false };
 }
