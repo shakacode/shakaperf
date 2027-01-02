@@ -213,9 +213,10 @@ function deriveBaselineFile(bundleNamePrefix: string | undefined): string {
 export function resolveConfig(config: unknown): ResolvedConfig {
   const parseResult = BundleSizeConfigSchema.safeParse(config);
   if (!parseResult.success) {
-    const firstError = parseResult.error.errors[0];
-    const fieldPath = firstError.path.join('.');
-    throw new Error(fieldPath ? `${fieldPath}: ${firstError.message}` : firstError.message);
+    const firstError = parseResult.error.issues[0];
+    const fieldPath = firstError ? firstError.path.join('.') : '';
+    const message = firstError ? firstError.message : 'Invalid configuration';
+    throw new Error(fieldPath ? `${fieldPath}: ${message}` : message);
   }
   const validConfig = parseResult.data;
 

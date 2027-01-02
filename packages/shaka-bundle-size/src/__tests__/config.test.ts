@@ -63,6 +63,15 @@ describe('resolveConfig', () => {
     expect(() => resolveConfig({ statsFile: 'stats.json' } as BundleSizeConfig)).toThrow('storage');
   });
 
+  it('throws if regressionPolicy is not a function', () => {
+    expect(() =>
+      resolveConfig({
+        ...minimalConfig,
+        regressionPolicy: 'not-a-function' as unknown as BundleSizeConfig['regressionPolicy'],
+      }),
+    ).toThrow('regressionPolicy: regressionPolicy must be a function');
+  });
+
   it('respects custom baselineDir', () => {
     const resolved = resolveConfig({ ...minimalConfig, baselineDir: 'custom/dir' });
     expect(resolved.baselineDir).toBe('custom/dir');

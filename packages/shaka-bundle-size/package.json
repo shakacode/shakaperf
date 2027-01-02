@@ -46,7 +46,7 @@
     "shaka-shared": "workspace:^",
     "tsx": "^4.23.1",
     "webpack-bundle-analyzer": "^4.10.0",
-    "zod": "^3.24.0"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/jest": "^29.5.0",
