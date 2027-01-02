@@ -9,7 +9,9 @@ import { stageIds } from '../../src/stage/stage-ids';
 import { createServer, type Server } from 'node:http';
 import { chromium, type Browser } from 'playwright';
 import { PHONE_VIEWPORT } from 'shaka-shared';
-import { renderReportHtml, type ReportData, type ReportOutcome } from '../../src/pipeline/report';
+import { createAuditPipeline, type AuditPipelineConfig } from '../../src/audit/pipeline';
+import { createComparePipeline, type ComparePipelineConfig } from '../../src/compare/compare-pipeline';
+import { renderReportHtml, reportDataForMode, type ReportData, type ReportOutcome } from '../../src/pipeline/report';
 import { runDetailsFixture } from '../../src/pipeline/__tests__/fixtures/run-details';
 import { imageModalFixture, TALL_IMAGE } from './image-modal-fixture';
 
@@ -128,6 +130,54 @@ describe('artifact modal measurement context', () => {
       if (example.opener === '.a11y-thumb-button') {
         // Preserve the measured URL independently of framework target URLs.
         expect(await metadata.locator('.ui-dialog__meta dt').allTextContents()).toContain('scanned URL');
+      }
+    } finally { await page.close(); }
+  });
+
+  it('omits stripped dialog-only artifacts (screencast and raw a11y JSON) in self-contained reports', async () => {
+    const timelineBase = fixture({
+      ...cases[4],
+      measurement: {
+        frames: [{ timeMs: 0, imgW: 390, imgH: 4096, imageHref: TALL_IMAGE }],
+        screencastHref: 'unit/artifacts/screencast.mp4',
+      },
+    } as unknown as typeof cases[number]);
+    const auditStages = createAuditPipeline(timelineBase.meta.pipelineConfig as AuditPipelineConfig).stages;
+    const compareBase = fixture(cases[0]);
+    const visregMeasurement = compareBase.tests[0]!.outcomes[0]!.measurement as {
+      accessibility: {
+        comparisonArtifactHref?: string;
+        control: { rawArtifactHref?: string };
+        experiment: { rawArtifactHref?: string };
+      };
+    };
+    visregMeasurement.accessibility.comparisonArtifactHref = 'unit/artifacts/comparison.json';
+    visregMeasurement.accessibility.control.rawArtifactHref = 'unit/artifacts/control-raw.json';
+    visregMeasurement.accessibility.experiment.rawArtifactHref = 'unit/artifacts/experiment-raw.json';
+    const compareStages = createComparePipeline(compareBase.meta.pipelineConfig as ComparePipelineConfig).stages;
+
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    try {
+      for (const mode of ['full', 'self-contained'] as const) {
+        data = reportDataForMode(timelineBase, mode, auditStages, '/unused');
+        await page.goto(url);
+        await page.locator('[data-stage="build_annotated_timeline"] button:has(img)').first().click();
+        const timelineDialog = page.getByRole('dialog');
+        expect(await timelineDialog.locator('video').count()).toBe(mode === 'full' ? 1 : 0);
+
+        data = reportDataForMode(compareBase, mode, compareStages, '/unused');
+        await page.goto(url);
+        await page.locator('.a11y-compare-card__inspect').click();
+        const compareDialog = page.getByRole('dialog');
+        const linkTexts = await compareDialog.locator('a').allTextContents();
+        if (mode === 'full') {
+          expect(linkTexts).toEqual(expect.arrayContaining(['raw JSON', 'control raw', 'experiment raw', 'comparison JSON']));
+        } else {
+          expect(linkTexts).not.toContain('raw JSON');
+          expect(linkTexts).not.toContain('control raw');
+          expect(linkTexts).not.toContain('experiment raw');
+          expect(linkTexts).not.toContain('comparison JSON');
+        }
       }
     } finally { await page.close(); }
   });

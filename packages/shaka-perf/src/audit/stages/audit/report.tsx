@@ -14,7 +14,6 @@ import {
   StageArtifactTitle,
 } from '../../../report-ui/artifacts';
 import { PerformanceViewportSection } from '../../../report-ui/sections';
-import { FullReportOnly } from '../../../report-ui';
 import { METRIC_LEVEL_CSS_VAR } from './metrics';
 import type { AuditMetric, AuditMetricGroup, AuditResult } from './stage';
 
@@ -82,11 +81,7 @@ function MetricTable({ entry }: { entry: StageRenderEntry<AuditResult> }) {
           if (groupMetrics.length === 0) return null;
           return <MetricGroupColumn key={group.id} title={group.label} metrics={groupMetrics} />;
         })}
-        {audit.lighthouseHref ? (
-          <FullReportOnly>
-            <LighthouseColumn entry={entry} />
-          </FullReportOnly>
-        ) : null}
+        {audit.lighthouseHref ? <LighthouseColumn entry={entry} /> : null}
       </div>
       <ArtifactLinks entry={entry} />
     </PerformanceViewportSection>
@@ -104,21 +99,19 @@ function ArtifactLinks({ entry }: { entry: StageRenderEntry<AuditResult> }) {
   ].filter((link): link is string[] => link !== null);
   if (links.length === 0) return null;
   return (
-    <FullReportOnly>
-      <div className="artifact-links">
-        {links.map(([label, href]) => (
-          <DetailedArtifactDialog
-            executionDetails={entry.executionDetails}
-            key={label}
-            href={href}
-            label={label}
-            title={`${entry.executionDetails.viewport.label} ${label}`}
-          >
-            {label}
-          </DetailedArtifactDialog>
-        ))}
-      </div>
-    </FullReportOnly>
+    <div className="artifact-links">
+      {links.map(([label, href]) => (
+        <DetailedArtifactDialog
+          executionDetails={entry.executionDetails}
+          key={label}
+          href={href}
+          label={label}
+          title={`${entry.executionDetails.viewport.label} ${label}`}
+        >
+          {label}
+        </DetailedArtifactDialog>
+      ))}
+    </div>
   );
 }
 

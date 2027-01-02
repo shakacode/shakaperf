@@ -13,7 +13,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright';
 
-import { renderReportHtml, type ReportData, type ReportOutcome } from '../../src/pipeline/report';
+import { CodeCoverageStage } from '../../src/audit/stages/code_coverage/stage';
+import { renderReportHtml, reportDataForMode, type ReportData, type ReportOutcome } from '../../src/pipeline/report';
 
 jest.setTimeout(60_000);
 
@@ -173,7 +174,6 @@ describe('audit and coverage screenshot previews', () => {
 
   it('renders zero counts without a screenshot and omits raw links in the self-contained report', async () => {
     const data = fixture();
-    data.meta.reportMode = 'self-contained';
     data.tests = [data.tests[0]];
     data.tests[0].outcomes = [{
       ...executionFixture(),
@@ -181,13 +181,14 @@ describe('audit and coverage screenshot previews', () => {
       measurement: { files: 0, totalStatements: 0, coveredStatements: 0, coverageHref: 'data:application/json,{}', visibilityMapHref: 'data:text/plain,map' },
     } as ReportOutcome];
     const file = path.join(directory, 'no-screenshot.html');
-    fs.writeFileSync(file, renderReportHtml(data));
+    fs.writeFileSync(file, renderReportHtml(reportDataForMode(data, 'self-contained', [new CodeCoverageStage()], directory)));
     page = await browser.newPage();
     await page.goto(pathToFileURL(file).href);
     await page.getByRole('table').waitFor();
     expect(await page.getByRole('cell').first().innerText()).toContain('0/0');
     expect(await page.getByRole('progressbar').getAttribute('value')).toBe('0');
     expect(await page.locator('.coverage-preview__media').count()).toBe(0);
+    expect(await page.locator('.artifact-links').count()).toBe(0);
     expect(await page.getByRole('button', { name: 'coverage.json', exact: true }).count()).toBe(0);
     expect(await page.getByRole('button', { name: 'visibility-map.txt', exact: true }).count()).toBe(0);
   });

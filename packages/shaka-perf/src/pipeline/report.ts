@@ -148,8 +148,8 @@ export interface ReportMeta {
    * Which variant of the report this HTML file is. `writeReport` emits two
    * files per run — `full-report.html` (mode `'full'`) for local devs and
    * `self-contained-performance-report.html` (mode `'self-contained'`) for
-   * sharing — and the shell uses
-   * this flag at render time to gate `<FullReportOnly/>` content.
+   * sharing. Self-contained rendering is controlled solely by each stage's
+   * `selfContainedReportStrip` removing local-only fields before serialization.
    */
   reportMode: ReportMode;
 }
@@ -273,8 +273,13 @@ export const SELF_CONTAINED_REPORT_FILENAME = 'self-contained-performance-report
 export async function writeReport(
   data: ReportData,
   outDir: string,
-  stages: readonly Stage[] = [],
+  stages: readonly Stage[],
 ): Promise<WriteReportResult> {
+  if (!stages || stages.length === 0) {
+    throw new Error(
+      'writeReport requires pipeline stages so self-contained reports apply selfContainedReportStrip',
+    );
+  }
   fs.mkdirSync(outDir, { recursive: true });
   const fullData = prepareReportData(data, 'full', stages, outDir);
   const selfContainedData = prepareReportData(fullData, 'self-contained', stages, outDir);

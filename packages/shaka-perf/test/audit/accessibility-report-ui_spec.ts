@@ -11,7 +11,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DESKTOP_VIEWPORT } from 'shaka-shared';
 import { App } from '../../report-shell/src/App';
-import type { ReportData } from '../../src/pipeline/report';
+import { AccessibilityStage } from '../../src/audit/stages/accessibility/stage';
+import { reportDataForMode, type ReportData } from '../../src/pipeline/report';
 import {
   AccessibilityArtifactView,
   AccessibilityReportFilterProvider,
@@ -202,6 +203,31 @@ describe('accessibility report UI filters', () => {
     expect(html).toContain('apply globally');
   });
 
+  it('omits raw-artifact links in self-contained output solely via selfContainedReportStrip', () => {
+    const rawHref = 'synthetic/artifacts/accessibility-raw.json';
+    const data = reportData({
+      ...accessibilityResult({
+        violations: [violation('button-name', ['wcag2a'])],
+      }),
+      rawArtifactHref: rawHref,
+    });
+    const stage = new AccessibilityStage({
+      accessibility: { tags: ['wcag2a'], disableRules: [] },
+      playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
+    });
+
+    const fullHtml = renderToStaticMarkup(
+      React.createElement(App, { data: reportDataForMode(data, 'full', [stage], '/unused') }),
+    );
+    const selfContainedHtml = renderToStaticMarkup(
+      React.createElement(App, { data: reportDataForMode(data, 'self-contained', [stage], '/unused') }),
+    );
+
+    expect(fullHtml).toContain('raw JSON');
+    expect(fullHtml).toContain(rawHref);
+    expect(selfContainedHtml).not.toContain('raw JSON');
+    expect(selfContainedHtml).not.toContain(rawHref);
+  });
 
 });
 

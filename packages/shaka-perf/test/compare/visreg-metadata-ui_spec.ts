@@ -16,6 +16,7 @@ import { PHONE_VIEWPORT } from 'shaka-shared';
 import { createServer, type Server } from 'node:http';
 import { chromium, type Browser } from 'playwright';
 import type { ArtifactPath } from '../../src/pipeline/artifact-store';
+import { createComparePipeline, type ComparePipelineConfig } from '../../src/compare/compare-pipeline';
 import { renderReportHtml, writeReport } from '../../src/pipeline/report';
 import { renderSideBySideFramesScript } from '../../src/bench/core/side-by-side-frames';
 import { runDetailsFixture } from '../../src/pipeline/__tests__/fixtures/run-details';
@@ -286,7 +287,11 @@ describe('visual preview metadata', () => {
       const data = fixture();
       const outcome = data.tests[0]!.outcomes[0]!;
       outcome.executionDetails = { ...outcome.executionDetails, testSourceHref: 'snapshot.ts' };
-      const reports = await writeReport(data, directory);
+      const reports = await writeReport(
+        data,
+        directory,
+        createComparePipeline(data.meta.pipelineConfig as ComparePipelineConfig).stages,
+      );
       for (const report of [reports.fullPath, reports.selfContainedPath]) {
         await page.goto(pathToFileURL(report).href);
         await page.locator('.artifact-card--single').getByRole('button').click();

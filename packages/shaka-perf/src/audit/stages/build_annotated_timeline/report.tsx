@@ -14,7 +14,6 @@ import {
   StageArtifactTitle,
 } from '../../../report-ui/artifacts';
 import { ReportHeading } from '../../../report-ui/sections';
-import { useReportMode } from '../../../report-ui';
 import {
   groupFramesByAnnotation,
   type AnnotatedFrame,
@@ -36,7 +35,6 @@ export function BuildAnnotatedTimelineArtifactView({
 }: {
   measurements: readonly StageRenderEntry<BuildAnnotatedTimelineResult>[];
 }) {
-  const mode = useReportMode();
   const rows = measurements.filter(({ measurement: timeline }) => {
     const frames = timeline.frames;
     if (!frames || frames.length === 0) return false;
@@ -67,12 +65,11 @@ export function BuildAnnotatedTimelineArtifactView({
                   body={
                     <AnnotatedTimelineDialog
                       frames={frames}
-                      screencastHref={mode === 'self-contained' ? undefined : timeline.screencastHref}
+                      screencastHref={timeline.screencastHref}
                       debugAllFrames={timeline.debugAllFrames}
                     />
                   }
                   variant="preview"
-                  href="#"
                   label="annotated timeline"
                 >
                   <GroupedTimeline

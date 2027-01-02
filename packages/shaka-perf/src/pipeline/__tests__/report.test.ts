@@ -5,8 +5,18 @@
  * License in LICENSE.md.
  */
 
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DESKTOP_VIEWPORT } from 'shaka-shared';
 import { stageIds } from '../../stage/stage-ids';
 import { executionFixture } from './fixtures/execution';
+import { AuditStage } from '../../audit/stages/audit/stage';
+import { AccessibilityStage } from '../../audit/stages/accessibility/stage';
+import { BuildAnnotatedTimelineStage } from '../../audit/stages/build_annotated_timeline/stage';
+import { CodeCoverageStage } from '../../audit/stages/code_coverage/stage';
+import { PerfEngineStage } from '../../compare/stages/perf/stage';
+import type { PerfArtifact } from '../../compare/stages/perf';
+import { createVisregStage } from '../../compare/stages/visreg';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -328,6 +338,208 @@ describe('reportDataForMode', () => {
     const fullHtml = fs.readFileSync(path.join(resultsRoot, 'full-report.html'), 'utf8');
     expect(fullHtml).toContain(imagePath);
     expect(fullHtml).not.toContain('data:image/avif;base64,');
+  });
+
+  it('rejects writeReport when stages is empty so self-contained stripping cannot be skipped', async () => {
+    const data = {
+      meta: { reportMode: 'full' },
+      tests: [],
+    } as unknown as ReportData;
+
+    await expect(writeReport(data, resultsRoot, [])).rejects.toThrow(
+      'writeReport requires pipeline stages so self-contained reports apply selfContainedReportStrip',
+    );
+  });
+
+  it('controls self-contained artifact rendering solely via stage selfContainedReportStrip', () => {
+    const perfStage = new PerfEngineStage<PerfArtifact>({
+      name: stageIds.perf,
+      label: 'Perf',
+      description: 'Perf',
+      artifactTitle: 'Performance',
+      config: {} as never,
+      machineReadableSummary: () => ({}),
+    });
+    const auditStage = new AuditStage({});
+    const codeCoverageStage = new CodeCoverageStage();
+    const accessibilityStage = new AccessibilityStage({
+      accessibility: { tags: ['wcag2a'], disableRules: [] },
+      playwrightOptions: { browser: 'chromium', waitTimeout: 60_000 },
+    });
+    const timelineStage = new BuildAnnotatedTimelineStage();
+    const visregStage = createVisregStage({} as never);
+    const stages: Stage[] = [
+      perfStage,
+      auditStage,
+      codeCoverageStage,
+      accessibilityStage,
+      timelineStage,
+      visregStage,
+    ];
+
+    const data = {
+      meta: { reportMode: 'full' },
+      tests: [{
+        outcomes: [
+          {
+            ...executionFixture(),
+            kind: 'ok',
+            stage: stageIds.perf,
+            measurement: {
+              timelinePreviewHref: 'data:image/svg+xml;base64,PHN2Zy8+',
+              controlLighthouseHref: 'unit/control-lh.html',
+              experimentLighthouseHref: 'unit/experiment-lh.html',
+              timelineHref: 'unit/timeline.html',
+              framesHref: 'unit/frames.js',
+              diffHrefs: [{ label: 'profile diff', href: 'unit/profile.diff' }],
+            },
+          },
+          {
+            ...executionFixture(),
+            kind: 'ok',
+            stage: stageIds.audit,
+            measurement: {
+              metrics: [{ label: 'LCP', value: 1200, unit: 'ms', display: '1.2 s', group: 'vitals' }],
+              lighthouseHref: 'unit/lh.html',
+              lighthouseThumbHref: 'unit/lh-thumb.png',
+              performanceProfileHref: 'unit/profile.txt',
+              networkActivityHref: 'unit/network.txt',
+            },
+          },
+          {
+            ...executionFixture(),
+            kind: 'ok',
+            stage: stageIds.codeCoverage,
+            measurement: {
+              files: 3,
+              coveredStatements: 15,
+              totalStatements: 20,
+              screenshotHref: 'data:image/svg+xml;base64,PHN2Zy8+',
+              visibilityMapHref: 'unit/visibility-map.txt',
+              coverageHref: 'unit/coverage.json',
+            },
+          },
+          {
+            ...executionFixture(),
+            kind: 'ok',
+            stage: stageIds.accessibility,
+            measurement: {
+              totalViolations: 1,
+              effectiveConfig: { tags: ['wcag2a'], disableRules: [], includeRules: null },
+              rawArtifactHref: 'unit/a11y-raw.json',
+              scans: [{
+                viewportLabel: 'desktop',
+                viewport: DESKTOP_VIEWPORT,
+                url: 'https://example.test/',
+                screenshot: { width: 800, height: 600, imageHref: 'data:image/svg+xml;base64,PHN2Zy8+' },
+                violations: [{
+                  ruleId: 'button-name',
+                  impact: 'serious',
+                  help: 'Fix it',
+                  helpUrl: 'https://example.test/button-name',
+                  tags: ['wcag2a'],
+                  nodes: [],
+                }],
+              }],
+            },
+          },
+          {
+            ...executionFixture(),
+            kind: 'ok',
+            stage: stageIds.buildAnnotatedTimeline,
+            measurement: {
+              frames: [{ timeMs: 0, imgW: 100, imgH: 100, imageHref: 'data:image/svg+xml;base64,PHN2Zy8+' }],
+              screencastHref: 'unit/screencast.mp4',
+            },
+          },
+          {
+            ...executionFixture(),
+            kind: 'ok',
+            stage: stageIds.visreg,
+            measurement: {
+              screenshots: [],
+              accessibility: {
+                control: { side: 'control', url: 'https://c.test', rawArtifactHref: 'unit/c-raw.json', violations: [] },
+                experiment: { side: 'experiment', url: 'https://e.test', rawArtifactHref: 'unit/e-raw.json', violations: [] },
+                effectiveConfig: { tags: ['wcag2a'], disableRules: [], includeRules: null },
+                findings: [{
+                  status: 'new',
+                  signature: 'button-name::btn',
+                  ruleId: 'button-name',
+                  impact: 'serious',
+                  tags: ['wcag2a'],
+                }],
+                summary: { new: 1, fixed: 0, changed: 0, unchanged: 0, blocked: 0, newByImpact: { serious: 1 }, fixedByImpact: {}, changedByImpact: {} },
+                comparisonArtifactHref: 'unit/comparison.json',
+              },
+            },
+          },
+        ],
+      }],
+    } as unknown as ReportData;
+
+    const full = reportDataForMode(data, 'full', stages, resultsRoot);
+    const selfContained = reportDataForMode(data, 'self-contained', stages, resultsRoot);
+    const renderStage = (projected: ReportData, stage: Stage) => {
+      const outcome = projected.tests[0]!.outcomes.find((candidate) => candidate.stage === stage.name)!;
+      return renderToStaticMarkup(
+        createElement('div', null, stage.renderArtifacts([{
+          measurement: outcome.measurement,
+          executionDetails: outcome.executionDetails,
+        }])),
+      );
+    };
+
+    const fullPerf = renderStage(full, perfStage);
+    const scPerf = renderStage(selfContained, perfStage);
+    for (const label of ['play frames', 'control lh', 'experiment lh', '>timeline</button>', 'profile diff', 'artifact-links']) {
+      expect(fullPerf).toContain(label);
+      expect(scPerf).not.toContain(label);
+    }
+    expect(scPerf).toContain('alt="timeline preview"');
+
+    const fullAudit = renderStage(full, auditStage);
+    const scAudit = renderStage(selfContained, auditStage);
+    for (const label of ['Lighthouse report', 'performance profile', 'network activity']) {
+      expect(fullAudit).toContain(label);
+      expect(scAudit).not.toContain(label);
+    }
+
+    const fullCov = renderStage(full, codeCoverageStage);
+    const scCov = renderStage(selfContained, codeCoverageStage);
+    expect(fullCov).toContain('visibility-map.txt');
+    expect(fullCov).toContain('coverage.json');
+    expect(fullCov).toContain('artifact-links');
+    expect(scCov).not.toContain('visibility-map.txt');
+    expect(scCov).not.toContain('coverage.json');
+    expect(scCov).not.toContain('artifact-links');
+
+    const fullA11y = renderStage(full, accessibilityStage);
+    const scA11y = renderStage(selfContained, accessibilityStage);
+    expect(fullA11y).toContain('raw JSON');
+    expect(scA11y).not.toContain('raw JSON');
+
+    const fullTimelineOutcome = full.tests[0]!.outcomes.find((o) => o.stage === stageIds.buildAnnotatedTimeline)!;
+    const scTimelineOutcome = selfContained.tests[0]!.outcomes.find((o) => o.stage === stageIds.buildAnnotatedTimeline)!;
+    expect((fullTimelineOutcome.measurement as { screencastHref?: string }).screencastHref).toBe('unit/screencast.mp4');
+    expect((scTimelineOutcome.measurement as { screencastHref?: string }).screencastHref).toBeUndefined();
+
+    const fullVisreg = renderStage(full, visregStage);
+    const scVisreg = renderStage(selfContained, visregStage);
+    for (const label of ['control raw', 'experiment raw', 'comparison JSON']) {
+      expect(fullVisreg).toContain(label);
+      expect(scVisreg).not.toContain(label);
+    }
+    expect(scVisreg).toContain('inspect');
+
+    // Editing only selfContainedReportStrip changes what self-contained reports render.
+    const keepRawStage = {
+      ...accessibilityStage,
+      renderArtifacts: accessibilityStage.renderArtifacts.bind(accessibilityStage),
+      selfContainedReportStrip: { rawArtifactHref: false },
+    } as unknown as Stage;
+    const selfContainedWithRawKept = reportDataForMode(data, 'self-contained', [keepRawStage], resultsRoot);
+    expect(renderStage(selfContainedWithRawKept, keepRawStage)).toContain('raw JSON');
   });
 });
 

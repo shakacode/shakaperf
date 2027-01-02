@@ -7,7 +7,6 @@
 
 import type { StageRenderEntry } from '../../../stage/stage';
 import { DetailedArtifactDialog } from '../../../report-ui/artifacts';
-import { FullReportOnly } from '../../../report-ui';
 import type {
   AccessibilityScan,
   AccessibilityViolation,
@@ -98,15 +97,13 @@ export function AccessibilityScreenshotPreview({
             </div>
           </div>
         </DetailedArtifactDialog>
-        <FullReportOnly>
-          {rawArtifactHref ? (
-            <div className="a11y-preview-card__footer">
-              <a className="a11y-raw-link" href={rawArtifactHref} target="_blank" rel="noreferrer">
-                raw JSON
-              </a>
-            </div>
-          ) : null}
-        </FullReportOnly>
+        {rawArtifactHref ? (
+          <div className="a11y-preview-card__footer">
+            <a className="a11y-raw-link" href={rawArtifactHref} target="_blank" rel="noreferrer">
+              raw JSON
+            </a>
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -14,7 +14,6 @@ import {
   StageArtifactTitle,
 } from '../../../report-ui/artifacts';
 import { ReportHeading } from '../../../report-ui/sections';
-import { FullReportOnly } from '../../../report-ui';
 import { TooltipLabel } from '../../../report-ui/tooltips';
 import type { CodeCoverageResult } from './stage';
 
@@ -118,7 +117,7 @@ function CoveragePreview({ entry }: { entry: StageRenderEntry<CodeCoverageResult
             </p>
           </details>
         ) : null}
-        <FullReportOnly>
+        {m.visibilityMapHref || m.coverageHref ? (
           <div className="artifact-links">
             {m.visibilityMapHref ? (
               <DetailedArtifactDialog
@@ -141,7 +140,7 @@ function CoveragePreview({ entry }: { entry: StageRenderEntry<CodeCoverageResult
               </DetailedArtifactDialog>
             ) : null}
           </div>
-        </FullReportOnly>
+        ) : null}
       </div>
     </div>
   );
